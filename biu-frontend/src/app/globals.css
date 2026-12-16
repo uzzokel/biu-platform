@@ -1,0 +1,41 @@
+@import "tailwindcss";
+
+:root {
+  /* 60% Primary: Deeper Business Canvas & Text */
+  --p-60-bg: #dce3ec;
+  --p-60-surface: #ffffff;
+  --p-60-ink: #0f172a;
+  --p-60-muted: #475569;
+
+  /* 30% Secondary: Structural & Supporting Controls */
+  --s-30: #1e3a5f;
+  --s-30-hover: #162c48;
+  --s-30-soft: #e6eef8;
+  --s-30-border: #cbd5e1;
+
+  /* 10% Tertiary: High-Priority Action & Accent */
+  --t-10: #c26d1f;
+  --t-10-hover: #9f5614;
+  --t-10-soft: #fdf2e6;
+}
+
+@theme inline {
+  --color-p60-bg: var(--p-60-bg);
+  --color-p60-surface: var(--p-60-surface);
+  --color-p60-ink: var(--p-60-ink);
+  --color-p60-muted: var(--p-60-muted);
+
+  --color-s30: var(--s-30);
+  --color-s30-hover: var(--s-30-hover);
+  --color-s30-soft: var(--s-30-soft);
+  --color-s30-border: var(--s-30-border);
+
+  --color-t10: var(--t-10);
+  --color-t10-hover: var(--t-10-hover);
+  --color-t10-soft: var(--t-10-soft);
+}
+
+body {
+  background-color: var(--p-60-bg);
+  color: var(--p-60-ink);
+}

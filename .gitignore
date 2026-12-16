@@ -1,0 +1,21 @@
+﻿# Python & Backend
+.venv/
+.venv*/
+__pycache__/
+*.py[cod]
+*.db
+*.sqlite
+*.sqlite3
+.env
+
+# Node & Frontend
+node_modules/
+.next/
+out/
+.env.local
+.env*.local
+
+# OS & Editors
+.DS_Store
+Thumbs.db
+.vscode/

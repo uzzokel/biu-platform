@@ -1,0 +1,37 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+
+const MODULES = [
+  { href: "/", label: "Departmental KPIs" },
+  { href: "/field-odk", label: "Field ODK Telemetry" },
+];
+
+export function ModuleNav() {
+  const pathname = usePathname();
+
+  return (
+    <nav
+      aria-label="BIU Modules"
+      className="inline-flex items-center gap-1.5 bg-white/90 border border-s30-border p-1.5 rounded-xl shadow-xs"
+    >
+      {MODULES.map((item) => {
+        const isActive = pathname === item.href;
+        return (
+          <Link
+            key={item.href}
+            href={item.href}
+            className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg transition ${
+              isActive
+                ? "bg-s30 text-white shadow-xs"
+                : "text-p60-ink hover:bg-p60-bg"
+            }`}
+          >
+            {item.label}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
