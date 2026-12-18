@@ -15,11 +15,27 @@ import {
 import { DepartmentKPI, DepartmentKPICreateInput } from "@/types/department";
 
 const ORGANIZATION_DEPARTMENTS = [
-  "Policy & Planning",
-  "Operations & Execution",
-  "Finance & Budget",
-  "Monitoring & Evaluation",
-  "Human Capital & Administration",
+ "Industrial Development Department",
+  "Industrial Inspectorate Department",
+  "Department of Weights and Measures",
+  "Department of Trade",
+  "Trademarks",
+  "Patents and Designs",
+  "Chemical and Non-Petrochemical Department",
+  "Federal Procedure Inspectorate Service",
+  "Commodities and Export",
+  "Investment Promotion",
+  "Policy, Planning, Research & Statistics",
+  "Account and Finance",
+  "Reform Coordination & Service Improvement",
+  "Internal Audit",
+  "Special Duties",
+  "Human Resource Management",
+  "General Service",
+  "Procurement",
+  "Legal Service",
+  "Press and Public Relation Department",
+  "Other (Custom Department)",
 ];
 
 export default function HomePage() {
