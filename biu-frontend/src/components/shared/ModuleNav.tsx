@@ -5,9 +5,13 @@ import { usePathname } from "next/navigation";
 
 const MODULES = [
   { href: "/", label: "Departmental KPIs" },
+  { href: "/awpb", label: "AWPB" },
   { href: "/parastatals", label: "Parastatals" },
   { href: "/beneficiaries", label: "Beneficiaries" },
   { href: "/field-odk", label: "Field ODK Telemetry" },
+  { href: "/lessons-learned", label: "Lessons Learned" },
+  { href: "/success-stories", label: "Success Stories" },
+  { href: "/risk-analysis", label: "Risk Analysis" },
 ];
 
 export function ModuleNav() {
@@ -19,7 +23,10 @@ export function ModuleNav() {
       className="inline-flex flex-wrap items-center gap-1.5 bg-white/90 border border-s30-border p-1.5 rounded-xl shadow-xs"
     >
       {MODULES.map((item) => {
-        const isActive = pathname === item.href;
+        const isActive =
+          item.href === "/"
+            ? pathname === "/"
+            : pathname === item.href || pathname.startsWith(`${item.href}/`);
         return (
           <Link
             key={item.href}
