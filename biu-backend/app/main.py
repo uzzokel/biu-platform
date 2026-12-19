@@ -4,10 +4,28 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
-from app.api.v1.endpoints import beneficiaries, departments, field_odk, parastatals
+from app.api.v1.endpoints import (
+    awpb,
+    beneficiaries,
+    departments,
+    field_odk,
+    lessons_learned,
+    parastatals,
+    risk_analysis,
+    success_stories,
+)
 from app.core.config import settings
 from app.db.session import Base, engine
-from app.models import beneficiary, department, field_odk as field_odk_models, parastatal  # noqa: F401
+from app.models import (  # noqa: F401
+    awpb as awpb_models,
+    beneficiary,
+    department,
+    field_odk as field_odk_models,
+    lessons_learned as lessons_learned_models,
+    parastatal,
+    risk_analysis as risk_analysis_models,
+    success_story as success_story_models,
+)
 
 
 @asynccontextmanager
@@ -34,6 +52,10 @@ app.include_router(departments.router)
 app.include_router(parastatals.router)
 app.include_router(beneficiaries.router)
 app.include_router(field_odk.router)
+app.include_router(awpb.router)
+app.include_router(lessons_learned.router)
+app.include_router(success_stories.router)
+app.include_router(risk_analysis.router)
 
 
 @app.get("/health")
