@@ -11,6 +11,8 @@ const MODULES = [
   { href: "/field-odk", label: "Field ODK Telemetry" },
   { href: "/lessons-learned", label: "Lessons Learned" },
   { href: "/success-stories", label: "Success Stories" },
+  { href: "/field-experiences", label: "Field Experience" },
+  { href: "/advisory", label: "Advisory Services" },
   { href: "/risk-analysis", label: "Risk Analysis" },
 ];
 

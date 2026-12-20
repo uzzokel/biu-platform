@@ -1,13 +1,25 @@
 ﻿from contextlib import asynccontextmanager
+import logging
+import os
 from pathlib import Path
+
+try:
+    from dotenv import load_dotenv
+
+    load_dotenv()
+except ImportError:
+    pass
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from app.api.v1.endpoints import (
+    advisory,
     awpb,
     beneficiaries,
     departments,
+    field_experiences,
     field_odk,
     lessons_learned,
     parastatals,
@@ -17,9 +29,11 @@ from app.api.v1.endpoints import (
 from app.core.config import settings
 from app.db.session import Base, engine
 from app.models import (  # noqa: F401
+    advisory as advisory_models,
     awpb as awpb_models,
     beneficiary,
     department,
+    field_experience as field_experience_models,
     field_odk as field_odk_models,
     lessons_learned as lessons_learned_models,
     parastatal,
@@ -27,10 +41,19 @@ from app.models import (  # noqa: F401
     success_story as success_story_models,
 )
 
+logger = logging.getLogger("biu.main")
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     Base.metadata.create_all(bind=engine)
+    if os.getenv("GEMINI_API_KEY", "").strip():
+        model = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
+        logger.info("Advisory Tier-1 AI enabled (model=%s)", model)
+    else:
+        logger.warning(
+            "GEMINI_API_KEY not set; Advisory Tier-1 AI will use fallback drafts."
+        )
     yield
 
 
@@ -56,6 +79,8 @@ app.include_router(awpb.router)
 app.include_router(lessons_learned.router)
 app.include_router(success_stories.router)
 app.include_router(risk_analysis.router)
+app.include_router(field_experiences.router)
+app.include_router(advisory.router)
 
 
 @app.get("/health")
