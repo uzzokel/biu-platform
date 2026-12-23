@@ -1,6 +1,10 @@
 import json
 from datetime import datetime, timezone
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from pathlib import Path
+from uuid import uuid4
+
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
+from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session, selectinload
 
 from app.db.session import get_db
@@ -32,6 +36,10 @@ from app.services.advisory_service import (
 )
 
 router = APIRouter(prefix="/api/v1/advisory", tags=["Advisory Services & Community"])
+
+UPLOAD_DIR = Path(__file__).resolve().parents[4] / "uploads" / "community_posts"
+ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".gif"}
+MAX_UPLOAD_BYTES = 5 * 1024 * 1024  # 5 MB
 
 
 def _serialize_post(post: CommunityPost) -> CommunityPostOut:
@@ -184,6 +192,38 @@ def delete_advisory_request(request_id: int, db: Session = Depends(get_db)):
 
 # --- Frame Two: Community Forum, Likes/Reposts, Product Showcases & Chats ---
 
+@router.post("/community/uploads", status_code=status.HTTP_201_CREATED)
+async def upload_community_image(file: UploadFile = File(...)):
+    ext = Path(file.filename or "").suffix.lower()
+    if ext not in ALLOWED_EXTENSIONS:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Unsupported image format. Use JPG, PNG, WEBP, or GIF.",
+        )
+
+    content = await file.read()
+    if len(content) > MAX_UPLOAD_BYTES:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail="Image exceeds the 5 MB limit.",
+        )
+
+    UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+    stored_name = f"{uuid4().hex}{ext}"
+    (UPLOAD_DIR / stored_name).write_bytes(content)
+
+    return {"url": f"/api/v1/advisory/community/uploads/{stored_name}"}
+
+
+@router.get("/community/uploads/{filename}")
+def get_community_image(filename: str):
+    safe_name = Path(filename).name
+    target = UPLOAD_DIR / safe_name
+    if not target.exists() or not target.is_file():
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Image not found.")
+    return FileResponse(target)
+
+
 @router.get("/community/posts", response_model=list[CommunityPostOut])
 def list_community_posts(
     post_type: str | None = None,
@@ -272,6 +312,33 @@ def toggle_post_reaction(
     db.commit()
     db.refresh(post)
     return _serialize_post(post)
+
+
+@router.delete("/community/posts/{post_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_community_post(post_id: int, db: Session = Depends(get_db)):
+    post = db.query(CommunityPost).filter(CommunityPost.id == post_id).first()
+    if not post:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Post not found.")
+
+    # Unlink references so foreign keys do not block deletion
+    db.query(AdvisoryRequest).filter(AdvisoryRequest.promoted_post_id == post_id).update(
+        {AdvisoryRequest.promoted_post_id: None},
+        synchronize_session=False,
+    )
+    db.query(CommunityPost).filter(CommunityPost.repost_of_id == post_id).update(
+        {CommunityPost.repost_of_id: None},
+        synchronize_session=False,
+    )
+    db.query(CommunityPostReaction).filter(CommunityPostReaction.post_id == post_id).delete(
+        synchronize_session=False
+    )
+    db.query(CommunityReply).filter(CommunityReply.post_id == post_id).delete(
+        synchronize_session=False
+    )
+
+    db.delete(post)
+    db.commit()
+    return None
 
 
 @router.post("/community/posts/{post_id}/replies", response_model=CommunityReplyOut, status_code=status.HTTP_201_CREATED)

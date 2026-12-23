@@ -22,6 +22,7 @@ from app.api.v1.endpoints import (
     field_experiences,
     field_odk,
     lessons_learned,
+    odk_analytics,
     parastatals,
     risk_analysis,
     success_stories,
@@ -36,6 +37,7 @@ from app.models import (  # noqa: F401
     field_experience as field_experience_models,
     field_odk as field_odk_models,
     lessons_learned as lessons_learned_models,
+    odk_analytics as odk_analytics_models,
     parastatal,
     risk_analysis as risk_analysis_models,
     success_story as success_story_models,
@@ -81,6 +83,7 @@ app.include_router(success_stories.router)
 app.include_router(risk_analysis.router)
 app.include_router(field_experiences.router)
 app.include_router(advisory.router)
+app.include_router(odk_analytics.router)
 
 
 @app.get("/health")

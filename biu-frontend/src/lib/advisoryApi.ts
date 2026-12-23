@@ -103,6 +103,24 @@ export function listCommunityPosts(filters?: {
   );
 }
 
+export async function uploadCommunityPostImage(file: File): Promise<string> {
+  const formData = new FormData();
+  formData.append("file", file);
+
+  const res = await fetch(`${API_BASE}/api/v1/advisory/community/uploads`, {
+    method: "POST",
+    body: formData,
+  });
+
+  if (!res.ok) {
+    const detail = await res.text().catch(() => "");
+    throw new Error(detail || `Image upload failed (${res.status})`);
+  }
+
+  const data = (await res.json()) as { url: string };
+  return data.url.startsWith("http") ? data.url : `${API_BASE}${data.url}`;
+}
+
 export function createCommunityPost(
   payload: CommunityPostCreate
 ): Promise<CommunityPost> {
@@ -124,6 +142,12 @@ export function reactToCommunityPost(
       body: JSON.stringify({ officer_id, reaction_type }),
     }
   );
+}
+
+export function deleteCommunityPost(postId: number): Promise<void> {
+  return requestJson<void>(`/api/v1/advisory/community/posts/${postId}`, {
+    method: "DELETE",
+  });
 }
 
 export function replyToCommunityPost(
