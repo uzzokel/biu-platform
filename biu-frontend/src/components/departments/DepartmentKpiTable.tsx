@@ -74,6 +74,7 @@ export function DepartmentKpiTable({
               <th className="p-3">Department</th>
               <th className="p-3">KPI</th>
               <th className="p-3">Period</th>
+              <th className="p-3 text-right">Baseline</th>
               <th className="p-3 text-right">Target</th>
               <th className="p-3 text-right">Achieved</th>
               <th className="p-3 text-right">Rate</th>
@@ -83,7 +84,7 @@ export function DepartmentKpiTable({
           <tbody className="divide-y divide-slate-100 bg-white">
             {paginatedItems.length === 0 ? (
               <tr>
-                <td colSpan={7} className="p-6 text-center text-slate-400">
+                <td colSpan={8} className="p-6 text-center text-slate-400">
                   No department KPIs recorded yet.
                 </td>
               </tr>
@@ -98,6 +99,9 @@ export function DepartmentKpiTable({
                     <td className="p-3 text-slate-700">{row.kpi_title}</td>
                     <td className="p-3 font-mono text-slate-600">
                       {row.reporting_period}
+                    </td>
+                    <td className="p-3 text-right font-mono text-slate-600">
+                      {row.baseline_value ?? 0}
                     </td>
                     <td className="p-3 text-right font-mono">
                       {row.target_value}

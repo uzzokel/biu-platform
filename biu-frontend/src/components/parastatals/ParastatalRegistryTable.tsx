@@ -148,6 +148,7 @@ export function ParastatalRegistryTable({
               <th className="p-3">Key Result Area</th>
               <th className="p-3">KPI</th>
               <th className="p-3">Period</th>
+              <th className="p-3 text-right">Baseline</th>
               <th className="p-3 text-right">Target</th>
               <th className="p-3 text-right">Achieved</th>
               <th className="p-3 text-right">Rate</th>
@@ -158,13 +159,13 @@ export function ParastatalRegistryTable({
           <tbody className="divide-y divide-slate-100">
             {loading ? (
               <tr>
-                <td colSpan={12} className="p-6 text-center text-slate-400">
+                <td colSpan={13} className="p-6 text-center text-slate-400">
                   Loading records...
                 </td>
               </tr>
             ) : paginatedRecords.length === 0 ? (
               <tr>
-                <td colSpan={12} className="p-6 text-center text-slate-400">
+                <td colSpan={13} className="p-6 text-center text-slate-400">
                   No parastatal records found.
                 </td>
               </tr>
@@ -198,6 +199,9 @@ export function ParastatalRegistryTable({
                     <td className="p-3 text-slate-800">{row.kpi_title}</td>
                     <td className="p-3 font-mono text-slate-600 whitespace-nowrap">
                       {row.reporting_period}
+                    </td>
+                    <td className="p-3 text-right font-mono text-slate-600">
+                      {row.baseline_value ?? 0}
                     </td>
                     <td className="p-3 text-right font-mono">
                       {row.target_value}

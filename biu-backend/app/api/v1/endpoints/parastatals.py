@@ -26,6 +26,7 @@ TEMPLATE_HEADERS = [
     "key_result_area",
     "objective",
     "kpi_title",
+    "baseline_value",
     "target_value",
     "achieved_value",
     "legal_status",
@@ -144,10 +145,15 @@ async def _lookup_external_parastatal_api(
     )
 
 
-def calculate_achievement_rate(target: float, achieved: float) -> float:
-    if target <= 0:
-        return 0.0
-    return round((achieved / target) * 100, 2)
+def calculate_achievement_rate(
+    baseline: float,
+    target: float,
+    achieved: float,
+) -> float:
+    denom = target - baseline
+    if denom <= 0:
+        return round((achieved / target) * 100, 2) if target > 0 else 0.0
+    return round(((achieved - baseline) / denom) * 100, 2)
 
 
 @router.get("/records", response_model=list[ParastatalRecordResponse])
@@ -185,7 +191,11 @@ def list_parastatal_records(
 def create_parastatal_record(payload: ParastatalRecordCreate, db: Session = Depends(get_db)):
     data = payload.model_dump()
     data["parastatal_code"] = data["parastatal_code"].lower().strip()
-    rate = calculate_achievement_rate(payload.target_value, payload.achieved_value)
+    rate = calculate_achievement_rate(
+        payload.baseline_value,
+        payload.target_value,
+        payload.achieved_value,
+    )
     record = ParastatalRecord(**data, achievement_rate=rate)
     db.add(record)
     db.commit()
@@ -212,6 +222,7 @@ def download_parastatal_template(parastatal: str = Query(default="cac")):
         "Industrial Output & Compliance",
         "Expand verified enterprise filings",
         "Annual Compliance & Output Target",
+        50,
         100,
         85,
         "Private Limited (LTD)" if code == "cac" else "",
@@ -280,6 +291,7 @@ async def upload_parastatal_records(
         "address", "narrative",
     }
     numeric_defaults = {
+        "baseline_value": 0.0,
         "target_value": 0.0,
         "achieved_value": 0.0,
         "share_capital": 0.0,
@@ -316,7 +328,11 @@ async def upload_parastatal_records(
             continue
 
         data = validated.model_dump()
-        rate = calculate_achievement_rate(validated.target_value, validated.achieved_value)
+        rate = calculate_achievement_rate(
+            validated.baseline_value,
+            validated.target_value,
+            validated.achieved_value,
+        )
         record = ParastatalRecord(**data, achievement_rate=rate)
         db.add(record)
         created_records.append(record)
@@ -363,7 +379,7 @@ def export_parastatal_excel(parastatal: str = Query(...), db: Session = Depends(
     ws.append([
         "ID", "Parastatal", "Company Name", "Registration Number", "Registration Date",
         "State", "Sector", "Year", "Reporting Period",
-        "Key Result Area", "Objective", "KPI", "Target", "Achieved", "Achievement Rate (%)",
+        "Key Result Area", "Objective", "KPI", "Baseline", "Target", "Achieved", "Achievement Rate (%)",
         "Legal Status", "Share Capital", "Loan Amount", "Disbursement Status", "Active Status",
         "Commodity/Product", "License Status", "Employees", "Address", "Narrative", "Custom Attributes",
     ])
@@ -372,7 +388,7 @@ def export_parastatal_excel(parastatal: str = Query(...), db: Session = Depends(
         ws.append([
             r.id, r.parastatal_code.upper(), r.company_name, r.registration_number, r.registration_date,
             r.state, r.sector, r.record_year, r.reporting_period,
-            r.key_result_area, r.objective, r.kpi_title, r.target_value, r.achieved_value, r.achievement_rate,
+            r.key_result_area, r.objective, r.kpi_title, r.baseline_value, r.target_value, r.achieved_value, r.achievement_rate,
             r.legal_status, r.share_capital, r.loan_amount, r.disbursement_status, r.active_status,
             r.commodity_or_product, r.cert_or_license_status, r.employee_count,
             r.address, r.narrative, custom_str,

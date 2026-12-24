@@ -44,7 +44,8 @@ export interface ParastatalRecord {
   record_year: string;
   key_result_area: string;
   objective: string;
-  kpi_title: string;
+  kpi_title: string;  baseline_value: number;
+
   target_value: number;
   achieved_value: number;
   achievement_rate: number;
@@ -73,7 +74,8 @@ export interface ParastatalRecordCreateInput {
   record_year: string;
   key_result_area: string;
   objective: string;
-  kpi_title: string;
+  kpi_title: string;  baseline_value: number;
+
   target_value: number;
   achieved_value: number;
   reporting_period: string;

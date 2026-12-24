@@ -11,6 +11,7 @@ export function exportDepartmentKpisToExcel(
     "Area of Focus": row.area_of_focus,
     Objective: row.objective,
     "KPI Title": row.kpi_title,
+    "Baseline": row.baseline_value ?? 0,
     Target: row.target_value,
     Achieved: row.achieved_value,
     "Achievement Rate (%)": row.achievement_rate,

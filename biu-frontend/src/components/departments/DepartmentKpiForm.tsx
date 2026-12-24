@@ -18,6 +18,7 @@ export function DepartmentKpiForm({
   const [areaOfFocus, setAreaOfFocus] = useState("");
   const [objective, setObjective] = useState("");
   const [kpiTitle, setKpiTitle] = useState("");
+  const [baselineValue, setBaselineValue] = useState<number>(0);
   const [targetValue, setTargetValue] = useState<number>(100);
   const [achievedValue, setAchievedValue] = useState<number>(0);
   const [reportingPeriod, setReportingPeriod] = useState("Q4 2026");
@@ -27,6 +28,14 @@ export function DepartmentKpiForm({
     type: "success" | "error";
     message: string;
   } | null>(null);
+
+  const denominator = Number(targetValue) - Number(baselineValue);
+  const previewRate =
+    denominator > 0
+      ? Math.round(((Number(achievedValue) - Number(baselineValue)) / denominator) * 10000) / 100
+      : Number(targetValue) > 0
+      ? Math.round((Number(achievedValue) / Number(targetValue)) * 10000) / 100
+      : 0;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -39,6 +48,7 @@ export function DepartmentKpiForm({
         area_of_focus: areaOfFocus.trim(),
         objective: objective.trim(),
         kpi_title: kpiTitle.trim(),
+        baseline_value: Number(baselineValue),
         target_value: Number(targetValue),
         achieved_value: Number(achievedValue),
         reporting_period: reportingPeriod.trim(),
@@ -52,6 +62,7 @@ export function DepartmentKpiForm({
       setAreaOfFocus("");
       setObjective("");
       setKpiTitle("");
+      setBaselineValue(0);
       setAchievedValue(0);
       setNarrative("");
     } catch (err) {
@@ -130,34 +141,59 @@ export function DepartmentKpiForm({
         />
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
-        <div>
-          <label className="block text-xs font-semibold text-slate-700 mb-1">
-            Target
-          </label>
-          <input
-            type="number"
-            step="any"
-            required
-            value={targetValue}
-            onChange={(e) => setTargetValue(Number(e.target.value))}
-            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono text-slate-800"
-          />
-        </div>
+      <div>
+        <div className="grid grid-cols-3 gap-3">
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">
+              Baseline
+            </label>
+            <input
+              type="number"
+              step="any"
+              min="0"
+              required
+              value={baselineValue}
+              onChange={(e) => setBaselineValue(Number(e.target.value))}
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono text-slate-800"
+            />
+          </div>
 
-        <div>
-          <label className="block text-xs font-semibold text-slate-700 mb-1">
-            Achieved
-          </label>
-          <input
-            type="number"
-            step="any"
-            required
-            value={achievedValue}
-            onChange={(e) => setAchievedValue(Number(e.target.value))}
-            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono text-slate-800"
-          />
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">
+              Target
+            </label>
+            <input
+              type="number"
+              step="any"
+              min="0"
+              required
+              value={targetValue}
+              onChange={(e) => setTargetValue(Number(e.target.value))}
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono text-slate-800"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">
+              Achieved
+            </label>
+            <input
+              type="number"
+              step="any"
+              min="0"
+              required
+              value={achievedValue}
+              onChange={(e) => setAchievedValue(Number(e.target.value))}
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono text-slate-800"
+            />
+          </div>
         </div>
+        <p className="mt-1.5 text-[11px] text-slate-500">
+          Progress vs. Baseline:{" "}
+          <span className="font-mono font-semibold text-slate-700">
+            {previewRate}%
+          </span>
+        </p>
       </div>
 
       <div>

@@ -17,6 +17,7 @@ TEMPLATE_HEADERS = [
     "area_of_focus",
     "objective",
     "kpi_title",
+    "baseline_value",
     "target_value",
     "achieved_value",
     "reporting_period",
@@ -24,8 +25,11 @@ TEMPLATE_HEADERS = [
 ]
 
 
-def calculate_rate(target: float, achieved: float) -> float:
-    return round((achieved / target) * 100, 2) if target > 0 else 0.0
+def calculate_rate(baseline: float, target: float, achieved: float) -> float:
+    denom = target - baseline
+    if denom <= 0:
+        return round((achieved / target) * 100, 2) if target > 0 else 0.0
+    return round(((achieved - baseline) / denom) * 100, 2)
 
 
 @router.get("/kpis", response_model=list[DepartmentKPIResponse])
@@ -40,9 +44,14 @@ def create_department_kpi(payload: DepartmentKPICreate, db: Session = Depends(ge
         area_of_focus=payload.area_of_focus,
         objective=payload.objective,
         kpi_title=payload.kpi_title,
+        baseline_value=payload.baseline_value,
         target_value=payload.target_value,
         achieved_value=payload.achieved_value,
-        achievement_rate=calculate_rate(payload.target_value, payload.achieved_value),
+        achievement_rate=calculate_rate(
+            payload.baseline_value,
+            payload.target_value,
+            payload.achieved_value,
+        ),
         reporting_period=payload.reporting_period,
         narrative=payload.narrative,
     )
@@ -63,6 +72,7 @@ def download_kpi_template():
         "Service Delivery",
         "Improve turnaround time",
         "Policy briefs reviewed on schedule",
+        10,
         20,
         18,
         "2026-Q4",
@@ -130,6 +140,9 @@ async def upload_department_kpis(
         narrative_val = row_dict.get("narrative")
         row_dict["narrative"] = "" if narrative_val is None else str(narrative_val).strip()
 
+        if row_dict.get("baseline_value") is None or str(row_dict.get("baseline_value")).strip() == "":
+            row_dict["baseline_value"] = 0.0
+
         try:
             validated = DepartmentKPICreate(**row_dict)
         except ValidationError as exc:
@@ -143,9 +156,14 @@ async def upload_department_kpis(
             area_of_focus=validated.area_of_focus,
             objective=validated.objective,
             kpi_title=validated.kpi_title,
+            baseline_value=validated.baseline_value,
             target_value=validated.target_value,
             achieved_value=validated.achieved_value,
-            achievement_rate=calculate_rate(validated.target_value, validated.achieved_value),
+            achievement_rate=calculate_rate(
+                validated.baseline_value,
+                validated.target_value,
+                validated.achieved_value,
+            ),
             reporting_period=validated.reporting_period,
             narrative=validated.narrative,
         )

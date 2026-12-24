@@ -11,6 +11,7 @@ class DepartmentKPI(Base):
     area_of_focus = Column(String(150), nullable=False)
     objective = Column(String(200), nullable=False)
     kpi_title = Column(String(200), nullable=False)
+    baseline_value = Column(Float, nullable=False, default=0.0)
     target_value = Column(Float, nullable=False)
     achieved_value = Column(Float, nullable=False)
     achievement_rate = Column(Float, nullable=False)

@@ -23,12 +23,13 @@ from app.api.v1.endpoints import (
     field_odk,
     lessons_learned,
     odk_analytics,
+    odk_analyzed_files,
     parastatals,
     risk_analysis,
     success_stories,
 )
 from app.core.config import settings
-from app.db.session import Base, engine
+from app.db.session import Base, engine, ensure_sqlite_baseline_columns
 from app.models import (  # noqa: F401
     advisory as advisory_models,
     awpb as awpb_models,
@@ -38,6 +39,7 @@ from app.models import (  # noqa: F401
     field_odk as field_odk_models,
     lessons_learned as lessons_learned_models,
     odk_analytics as odk_analytics_models,
+    odk_analyzed_file as odk_analyzed_file_models,
     parastatal,
     risk_analysis as risk_analysis_models,
     success_story as success_story_models,
@@ -49,6 +51,7 @@ logger = logging.getLogger("biu.main")
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     Base.metadata.create_all(bind=engine)
+    ensure_sqlite_baseline_columns()
     if os.getenv("GEMINI_API_KEY", "").strip():
         model = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
         logger.info("Advisory Tier-1 AI enabled (model=%s)", model)
@@ -84,6 +87,7 @@ app.include_router(risk_analysis.router)
 app.include_router(field_experiences.router)
 app.include_router(advisory.router)
 app.include_router(odk_analytics.router)
+app.include_router(odk_analyzed_files.router)
 
 
 @app.get("/health")

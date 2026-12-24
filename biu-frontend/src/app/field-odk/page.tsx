@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import { FieldOdkTable } from "@/components/field-odk/FieldOdkTable";
+import { OdkAnalyzedFilesCard } from "@/components/field-odk/OdkAnalyzedFilesCard";
 import { OdkFormManagerCard } from "@/components/field-odk/OdkFormManagerCard";
 import { ModuleNav } from "@/components/shared/ModuleNav";
 import {
@@ -132,6 +133,8 @@ export default function FieldOdkPage() {
             />
           </div>
         </div>
+
+        <OdkAnalyzedFilesCard />
 
         <footer className="bg-p60-surface border border-s30 rounded-2xl px-6 py-4 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs text-p60-muted">
           <div>
