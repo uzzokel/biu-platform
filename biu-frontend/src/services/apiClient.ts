@@ -3,7 +3,11 @@
   BeneficiaryRecord,
   ParastatalLookupResult,
 } from "@/types/beneficiary";
-import { DepartmentKPI, DepartmentKPICreateInput } from "@/types/department";
+import {
+  DepartmentKPI,
+  DepartmentKPICreateInput,
+  DepartmentSummaryResponse,
+} from "@/types/department";
 import {
   OdkFormCreateInput,
   OdkFormDefinition,
@@ -41,8 +45,36 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return response.json() as Promise<T>;
 }
 
-export function getDepartmentKpis(): Promise<DepartmentKPI[]> {
-  return request<DepartmentKPI[]>("/api/v1/departments/kpis");
+export interface DepartmentKpiFilters {
+  departmentName?: string;
+  reportingPeriod?: string;
+}
+
+export function getDepartmentKpis(
+  filters?: DepartmentKpiFilters
+): Promise<DepartmentKPI[]> {
+  const params = new URLSearchParams();
+  if (filters?.departmentName?.trim()) {
+    params.set("department_name", filters.departmentName.trim());
+  }
+  if (filters?.reportingPeriod?.trim()) {
+    params.set("reporting_period", filters.reportingPeriod.trim());
+  }
+  const query = params.toString();
+  return request<DepartmentKPI[]>(
+    `/api/v1/departments/kpis${query ? `?${query}` : ""}`
+  );
+}
+
+export function getDepartmentSummary(
+  departmentName?: string
+): Promise<DepartmentSummaryResponse> {
+  const trimmed = departmentName?.trim();
+  const query =
+    trimmed && trimmed.toLowerCase() !== "all departments" && trimmed.toLowerCase() !== "all"
+      ? `?department_name=${encodeURIComponent(trimmed)}`
+      : "";
+  return request<DepartmentSummaryResponse>(`/api/v1/departments/summary${query}`);
 }
 
 export function createDepartmentKpi(

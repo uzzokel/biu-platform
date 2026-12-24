@@ -196,3 +196,112 @@ def delete_department_kpi(kpi_id: int, db: Session = Depends(get_db)):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="KPI record not found")
     db.delete(record)
     db.commit()
+import re
+from collections import defaultdict
+from fastapi import Query
+from app.schemas.department import (
+    DepartmentKpiYoYPoint,
+    DepartmentKpiYoYSeries,
+    DepartmentSummaryResponse,
+)
+
+def _extract_year(reporting_period: str, created_at) -> str:
+    match = re.search(r"(20\d{2}|19\d{2})", reporting_period or "")
+    if match:
+        return match.group(1)
+    return str(created_at.year) if created_at else "Unknown"
+
+@router.get("/summary", response_model=DepartmentSummaryResponse)
+def get_department_summary(
+    department_name: str | None = Query(default=None),
+    db: Session = Depends(get_db),
+):
+    all_depts = [
+        row[0]
+        for row in db.query(DepartmentKPI.department_name)
+        .distinct()
+        .order_by(DepartmentKPI.department_name.asc())
+        .all()
+        if row[0]
+    ]
+
+    query = db.query(DepartmentKPI)
+    label = "All Departments"
+    if department_name and department_name.strip().lower() not in ("all", "all departments"):
+        cleaned = department_name.strip()
+        query = query.filter(DepartmentKPI.department_name.ilike(cleaned))
+        label = cleaned
+
+    records = query.order_by(DepartmentKPI.created_at.asc(), DepartmentKPI.id.asc()).all()
+    if not records:
+        return DepartmentSummaryResponse(
+            department_name=label,
+            total_records=0,
+            total_kpis=0,
+            avg_achievement_rate=0.0,
+            on_target_count=0,
+            latest_period=None,
+            available_departments=all_depts,
+            kpi_series=[],
+        )
+
+    grouped: dict[str, list[DepartmentKPI]] = defaultdict(list)
+    for rec in records:
+        grouped[rec.kpi_title.strip()].append(rec)
+
+    series_list: list[DepartmentKpiYoYSeries] = []
+    for kpi_title, kpi_records in grouped.items():
+        by_year: dict[str, DepartmentKPI] = {}
+        for rec in kpi_records:
+            yr = _extract_year(rec.reporting_period, rec.created_at)
+            by_year[yr] = rec
+
+        sorted_years = sorted(by_year.keys())
+        points = [
+            DepartmentKpiYoYPoint(
+                year=yr,
+                reporting_period=by_year[yr].reporting_period,
+                baseline_value=by_year[yr].baseline_value,
+                target_value=by_year[yr].target_value,
+                achieved_value=by_year[yr].achieved_value,
+                achievement_rate=by_year[yr].achievement_rate,
+                target_rate=100.0,
+            )
+            for yr in sorted_years
+        ]
+
+        latest = points[-1]
+        yoy_delta = (
+            round(latest.achievement_rate - points[-2].achievement_rate, 2)
+            if len(points) >= 2
+            else None
+        )
+        sample = by_year[latest.year]
+
+        series_list.append(
+            DepartmentKpiYoYSeries(
+                kpi_title=kpi_title,
+                area_of_focus=sample.area_of_focus,
+                objective=sample.objective,
+                latest_year=latest.year,
+                latest_period=latest.reporting_period,
+                latest_rate=latest.achievement_rate,
+                yoy_delta_pct=yoy_delta,
+                points=points,
+            )
+        )
+
+    avg_rate = round(sum(s.latest_rate for s in series_list) / len(series_list), 2)
+    on_target = sum(1 for s in series_list if s.latest_rate >= 100.0)
+    latest_period = max(records, key=lambda r: (r.created_at or 0, r.id)).reporting_period
+
+    return DepartmentSummaryResponse(
+        department_name=label,
+        total_records=len(records),
+        total_kpis=len(series_list),
+        avg_achievement_rate=avg_rate,
+        on_target_count=on_target,
+        latest_period=latest_period,
+        available_departments=all_depts,
+        kpi_series=series_list,
+    )

@@ -29,3 +29,33 @@ class DepartmentKPIResponse(BaseModel):
     created_at: datetime
 
     model_config = {"from_attributes": True}
+class DepartmentKpiYoYPoint(BaseModel):
+    year: str
+    reporting_period: str
+    baseline_value: float
+    target_value: float
+    achieved_value: float
+    achievement_rate: float
+    target_rate: float = 100.0
+
+
+class DepartmentKpiYoYSeries(BaseModel):
+    kpi_title: str
+    area_of_focus: str
+    objective: str
+    latest_year: str
+    latest_period: str
+    latest_rate: float
+    yoy_delta_pct: float | None = None
+    points: list[DepartmentKpiYoYPoint]
+
+
+class DepartmentSummaryResponse(BaseModel):
+    department_name: str
+    total_records: int
+    total_kpis: int
+    avg_achievement_rate: float
+    on_target_count: int
+    latest_period: str | None = None
+    available_departments: list[str]
+    kpi_series: list[DepartmentKpiYoYSeries]

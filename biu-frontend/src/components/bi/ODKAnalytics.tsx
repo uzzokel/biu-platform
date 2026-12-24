@@ -7,6 +7,7 @@ import StreamlitEmbed from "@/components/bi/StreamlitEmbed";
 import { POWERBI_REPORTS } from "@/lib/powerbiConfig";
 import { STREAMLIT_APPS } from "@/lib/streamlitConfig";
 import { odkApi, type ExternalReportDto, type OdkSurveyDto, type PolicyReportDto } from "@/lib/odkApi";
+import DepartmentsAnalyticsPanel from "@/components/bi/DepartmentsAnalyticsPanel";
 
 type ScopeMode = "odk" | "departments" | "parastatals";
 
@@ -1896,7 +1897,7 @@ ${cards || "<p>No external analytical reports available.</p>"}
                   Departments Scope
                 </p>
                 <h2 className="text-lg font-bold text-white">
-                  Departmental Analytics (Pending Dedicated Component)
+                  TIIU Departmental Analytics Hub
                 </h2>
               </div>
               <Link
@@ -1906,9 +1907,7 @@ ${cards || "<p>No external analytical reports available.</p>"}
                 Open 10-Module Workspace ↗
               </Link>
             </div>
-            <p className="text-xs text-slate-400">
-              Dedicated `DepartmentalAnalytics.tsx` will be wired here next.
-            </p>
+            <DepartmentsAnalyticsPanel />
           </section>
         )}
 
@@ -1939,6 +1938,7 @@ ${cards || "<p>No external analytical reports available.</p>"}
     </div>
   );
 }
+
 
 
 
