@@ -1,5 +1,6 @@
 ﻿"use client";
 
+import { PARASTATALS_REGISTRY, PARASTATAL_BY_CODE, type ParastatalAgency } from "@/types/parastatals";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { KpiYoYChartCard } from "@/components/departments/KpiYoYChartCard";
 import PowerBIEmbed from "@/components/bi/PowerBIEmbed";
@@ -15,6 +16,8 @@ import { getDepartmentKpis } from "@/services/apiClient";
 import type { DepartmentKPI } from "@/types/department";
 import type { KpiYoYSeries } from "@/components/departments/KpiYoYChartCard";
 
+
+const normalizeParastatalCode = (code?: string | null): string => (code ?? "cac").trim().toLowerCase();
 export type ParastatalGroup =
   | "Investment & Export Promotion"
   | "Industrial & Sector Development"
@@ -48,113 +51,52 @@ const PARASTATAL_DB_ALIASES: Record<string, string> = {
 };
 
 function resolveDbParastatalQuery(name: string): string {
-  return PARASTATAL_DB_ALIASES[name] ?? name;
+  if (PARASTATAL_DB_ALIASES[name]) return PARASTATAL_DB_ALIASES[name];
+  const normalized = normalizeParastatalCode(name);
+  const matched =
+    PARASTATALS_REGISTRY.find(
+      (a) =>
+        a.name.toLowerCase() === name.trim().toLowerCase() ||
+        a.code.toLowerCase() === normalized
+    ) ?? PARASTATAL_BY_CODE[normalized];
+  return matched ? matched.code.toUpperCase() : name;
 }
 
-export const FMITI_PARASTATALS: FmitiParastatalSpec[] = [
-  {
-    name: "Nigerian Investment Promotion Commission (NIPC)",
-    group: "Investment & Export Promotion",
-    mandate:
-      "Encourages, promotes, and coordinates domestic and foreign direct investment across priority sectors.",
-  },
-  {
-    name: "Nigerian Export Promotion Council (NEPC)",
-    group: "Investment & Export Promotion",
-    mandate:
-      "Promotes non-oil exports, export readiness programs, market intelligence, and exporter registration.",
-  },
-  {
-    name: "Nigeria Export Processing Zones Authority (NEPZA)",
-    group: "Investment & Export Promotion",
-    mandate:
-      "Oversees export processing and special economic zones to attract export-oriented manufacturing.",
-  },
-  {
-    name: "Oil and Gas Free Zones Authority (OGFZA)",
-    group: "Investment & Export Promotion",
-    mandate:
-      "Licenses, regulates, and monitors free zones supporting oil, gas, and allied industrial investments.",
-  },
-  {
-    name: "Industrial Training Fund (ITF)",
-    group: "Industrial & Sector Development",
-    mandate:
-      "Drives vocational, technical, and industrial skills development across Nigeria's workforce.",
-  },
-  {
-    name: "National Automotive Design and Development Council (NADDC)",
-    group: "Industrial & Sector Development",
-    mandate:
-      "Develops policies, standards, and incentives for Nigeria's automotive manufacturing and local content ecosystem.",
-  },
-  {
-    name: "National Sugar Development Council (NSDC)",
-    group: "Industrial & Sector Development",
-    mandate:
-      "Coordinates backward integration, cane production, refining capacity, and investment in Nigeria's sugar sector.",
-  },
-  {
-    name: "Small and Medium Enterprises Development Agency of Nigeria (SMEDAN)",
-    group: "Industrial & Sector Development",
-    mandate:
-      "Coordinates MSME policy, enterprise clusters, capacity building, and business development services.",
-  },
-  {
-    name: "Bank of Industry (BOI)",
-    group: "Industrial & Sector Development",
-    mandate:
-      "Provides long-term development finance and technical support for MSMEs and large industrial enterprises.",
-  },
-  {
-    name: "Corporate Affairs Commission (CAC)",
-    group: "Regulation & Standards",
-    mandate:
-      "Regulates business registration, corporate governance, incorporation, and statutory filings across Nigeria.",
-  },
-  {
-    name: "Standards Organisation of Nigeria (SON)",
-    group: "Regulation & Standards",
-    mandate:
-      "Elaborates and enforces product standards, conformity assessments, and quality assurance.",
-  },
-  {
-    name: "Financial Reporting Council of Nigeria (FRCN)",
-    group: "Regulation & Standards",
-    mandate:
-      "Regulates accounting, auditing, actuarial, and corporate governance standards in the public interest.",
-  },
-  {
-    name: "Federal Produce Inspection Service (FPIS)",
-    group: "Regulation & Standards",
-    mandate:
-      "Inspects, grades, and certifies agricultural produce for export compliance and quality standards.",
-  },
-  {
-    name: "Nigeria Commodities Exchange (NCE)",
-    group: "Trade Infrastructure & Exchanges",
-    mandate:
-      "Develops organized commodity trading infrastructure, warehousing, and price discovery mechanisms.",
-  },
-  {
-    name: "Lagos International Trade Fair Complex Management Board (LITFCMB)",
-    group: "Trade Infrastructure & Exchanges",
-    mandate:
-      "Manages and commercializes exhibition facilities, trade fair operations, and infrastructure at the complex.",
-  },
-  {
-    name: "Tafawa Balewa Square Management Board (TBSMB)",
-    group: "Trade Infrastructure & Exchanges",
-    mandate:
-      "Administers commercial, civic, and exhibition spaces within the Tafawa Balewa Square precinct.",
-  },
-  {
-    name: "Overseas Trade Offices",
-    group: "Trade Infrastructure & Exchanges",
-    mandate:
-      "Supports bilateral trade promotion, export market access, and commercial diplomacy in key partner markets.",
-  },
-];
+export const FMITI_PARASTATALS: FmitiParastatalSpec[] = PARASTATALS_REGISTRY.map((agency) => {
+  const code = normalizeParastatalCode(agency.code);
+  const groupByCategory: Record<string, ParastatalGroup> = {
+    "Investment & Enterprise Promotion": "Investment & Export Promotion",
+    "Trade, Export & Free Zone Regulations": "Investment & Export Promotion",
+    "Industrial Training & Capacity Building": "Industrial & Sector Development",
+    "Business Regulation, Standards & Compliance": "Regulation & Standards",
+    "Infrastructure Management": "Trade Infrastructure & Exchanges",
+  };
+  const mandates: Record<string, string> = {
+    cac: "Corporate registration, beneficial ownership disclosures, and statutory business compliance.",
+    boi: "Development finance, industrial credit lines, and enterprise expansion support.",
+    smedan: "MSME development, entrepreneurship clusters, and sub-national enterprise support.",
+    nepc: "Non-oil export promotion, market access, and exporter readiness programs.",
+    son: "Product standards, conformity assessment, and quality assurance.",
+    nipc: "Investment facilitation, policy advocacy, and foreign/domestic capital tracking.",
+    nepza: "Special economic zones and export processing zone administration.",
+    ogfza: "Oil and gas free zone licensing, infrastructure, and regulatory oversight.",
+    nce: "Commodities trading infrastructure, warehousing, and price discovery.",
+    frcn: "Financial reporting, auditing standards, and corporate governance oversight.",
+    cld: "Commercial law administration and intellectual property registry services.",
+    itf: "Technical skills acquisition, industrial attachments, and workforce capacity building.",
+    nsdc: "Sugar value-chain development, backward integration, and cane processing.",
+    naddc: "Automotive industrial policy, local assembly standards, and EV readiness.",
+    litfcmb: "Trade fair complex management, exhibition infrastructure, and commercial events.",
+    tbsmb: "National monument and event complex operations and asset stewardship.",
+  };
+  return {
+    code,
+    name: agency.name,
+    icon: agency.icon,
+    group: groupByCategory[agency.category] ?? "Regulation & Standards",
+    mandate: mandates[code] ?? `${agency.name} statutory mandate and operational delivery.`,
+  };
+});
 
 const METHODOLOGIES = [
   "MPI (Multidimensional Poverty Index)",
