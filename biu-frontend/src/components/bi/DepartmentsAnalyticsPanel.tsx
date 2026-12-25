@@ -738,6 +738,19 @@ export default function DepartmentsAnalyticsPanel() {
     }
   }
 
+  async function handleDeleteReport(reportId: string) {
+    try {
+      const api = odkApi as unknown as {
+        deleteExternalReport?: (id: string) => Promise<void>;
+      };
+      if (typeof api.deleteExternalReport === "function") {
+        await api.deleteExternalReport(reportId);
+      }
+      setReports((prev) => prev.filter((item) => item.id !== reportId));
+    } catch {
+      setKpiError("Failed to delete external report.");
+    }
+  }
   async function handleUploadReport(e: React.FormEvent) {
     e.preventDefault();
     if (!reportDraft.title.trim() || !reportFile) return;
@@ -1263,7 +1276,7 @@ export default function DepartmentsAnalyticsPanel() {
                       </p>
                     </div>
                     {rep.previewUrl && (
-                      <a
+                      <div className="flex items-center gap-2"><a
                         href={rep.previewUrl}
                         target="_blank"
                         rel="noreferrer"
@@ -1271,6 +1284,8 @@ export default function DepartmentsAnalyticsPanel() {
                       >
                         Download
                       </a>
+                      <button type="button" onClick={() => handleDeleteReport(rep.id)} className="rounded-lg border border-red-500/40 bg-red-950/50 px-2.5 py-1 text-xs font-semibold text-red-200 hover:bg-red-900/60">Delete</button>
+                    </div>
                     )}
                   </div>
 
@@ -1355,5 +1370,6 @@ export default function DepartmentsAnalyticsPanel() {
     </div>
   );
 }
+
 
 
