@@ -19,3 +19,5 @@ out/
 .DS_Store
 Thumbs.db
 .vscode/
+
+biu-backend/uploads/odk_reports/
