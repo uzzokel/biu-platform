@@ -8,6 +8,7 @@ import { POWERBI_REPORTS } from "@/lib/powerbiConfig";
 import { STREAMLIT_APPS } from "@/lib/streamlitConfig";
 import { odkApi, type ExternalReportDto, type OdkSurveyDto, type PolicyReportDto } from "@/lib/odkApi";
 import DepartmentsAnalyticsPanel from "@/components/bi/DepartmentsAnalyticsPanel";
+import ParastatalsAnalyticsPanel from "@/components/bi/ParastatalsAnalyticsPanel";
 
 type ScopeMode = "odk" | "departments" | "parastatals";
 
@@ -1942,7 +1943,7 @@ ${cards || "<p>No external analytical reports available.</p>"}
                   Parastatals Scope
                 </p>
                 <h2 className="text-lg font-bold text-white">
-                  Parastatals Analytics (Pending Dedicated Component)
+                  FMITI Parastatals Analytics Hub
                 </h2>
               </div>
               <Link
@@ -1952,15 +1953,16 @@ ${cards || "<p>No external analytical reports available.</p>"}
                 Open Parastatals Module ↗
               </Link>
             </div>
-            <p className="text-xs text-slate-400">
-              Dedicated `ParastatalsAnalytics.tsx` will be wired here next.
-            </p>
+            <ParastatalsAnalyticsPanel />
           </section>
         )}
       </main>
     </div>
   );
 }
+
+
+
 
 
 
