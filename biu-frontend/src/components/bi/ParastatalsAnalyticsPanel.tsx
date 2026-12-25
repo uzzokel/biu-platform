@@ -12,7 +12,7 @@ import {
   type ExternalReportDto,
   type PolicyReportDto,
 } from "@/lib/odkApi";
-import { getDepartmentKpis } from "@/services/apiClient";
+import { getDepartmentKpis, getParastatalRecords } from "@/services/apiClient";
 import type { DepartmentKPI } from "@/types/department";
 import type { KpiYoYSeries } from "@/components/departments/KpiYoYChartCard";
 
@@ -475,10 +475,26 @@ export default function ParastatalsAnalyticsPanel() {
           return expectedLabels.has(deptField);
         });
 
-        setRows(scopedRows);
+        let finalRows = scopedRows;
+        if (finalRows.length === 0) {
+          const fallbackQuery = resolveDbParastatalQuery(selectedName);
+          const parenMatch = fallbackQuery.match(/\(([^)]+)\)/);
+          const fallbackCode = String(parenMatch?.[1] ?? fallbackQuery ?? "").trim().toLowerCase();
+          const parastatalRows = await getParastatalRecords({
+            parastatal: fallbackCode || fallbackQuery,
+          }).catch(() => []);
+          if (!active) return;
+          if (Array.isArray(parastatalRows) && parastatalRows.length > 0) {
+            finalRows = parastatalRows.map((row) =>
+              normalizeParastatalRecordToKpiRow(row as unknown as Record<string, unknown>)
+            ) as unknown as typeof scopedRows;
+          }
+        }
+
+        setRows(finalRows);
         const titles = Array.from(
           new Set(
-            scopedRows.map((r) => (r.kpi_title || "").trim()).filter(Boolean)
+            finalRows.map((r) => getRowKpiTitle(r) || "Recorded KPI").filter(Boolean)
           )
         );
         setSelectedKpiTitle(titles[0] ?? "");
@@ -530,6 +546,44 @@ export default function ParastatalsAnalyticsPanel() {
       active = false;
     };
   }, []);
+const normalizeParastatalRecordToKpiRow = (rec: Record<string, unknown>) => {
+  const kpiTitle = String(
+    rec.kpi_title ?? rec.objective ?? rec.key_result_area ?? rec.company_name ?? "Recorded KPI"
+  ).trim();
+  const areaOfFocus = String(rec.key_result_area ?? rec.sector ?? "").trim();
+  const period = String(rec.reporting_period ?? rec.record_year ?? "").trim();
+  return {
+    ...(rec as object),
+    department_name: String(rec.parastatal_code ?? rec.company_name ?? ""),
+    kpi_title: kpiTitle,
+    area_of_focus: areaOfFocus,
+    result_area: areaOfFocus,
+    reporting_period: period,
+    baseline_value: Number(rec.baseline_value ?? 0),
+    target_value: Number(rec.target_value ?? 0),
+    achieved_value: Number(rec.achieved_value ?? 0),
+    achievement_rate: Number(rec.achievement_rate ?? 0),
+    narrative: String(rec.narrative ?? ""),
+  } as unknown as (typeof window extends never ? never : Record<string, unknown>);
+};
+
+const getRowKpiTitle = (row: unknown): string => {
+  const rec =
+    row && typeof row === "object"
+      ? (row as Record<string, unknown>)
+      : rowRecord(row as never);
+  const raw =
+    rec.kpi_title ??
+    rec.title ??
+    rec.kpi_name ??
+    rec.metric_name ??
+    rec.objective ??
+    rec.kra ??
+    "";
+  return String(raw).trim();
+};
+
+
 
   const kpiOptions = useMemo(() => {
     const map = new Map<
@@ -537,8 +591,7 @@ export default function ParastatalsAnalyticsPanel() {
       { title: string; resultArea: string; count: number }
     >();
     for (const r of rows) {
-      const title = (r.kpi_title || "").trim();
-      if (!title) continue;
+      const title = getRowKpiTitle(r) || "Recorded KPI";
       const resultArea = getResultArea(r);
       const current = map.get(title);
       if (current) {
@@ -553,7 +606,7 @@ export default function ParastatalsAnalyticsPanel() {
   const selectedKpiRows = useMemo(() => {
     if (!selectedKpiTitle) return [];
     return rows
-      .filter((r) => (r.kpi_title || "").trim() === selectedKpiTitle)
+      .filter((r) => (getRowKpiTitle(r) || "Recorded KPI") === selectedKpiTitle)
       .slice()
       .sort((a, b) => getPeriodLabel(a).localeCompare(getPeriodLabel(b)));
   }, [rows, selectedKpiTitle]);
@@ -1295,5 +1348,4 @@ export default function ParastatalsAnalyticsPanel() {
     </div>
   );
 }
-
 
