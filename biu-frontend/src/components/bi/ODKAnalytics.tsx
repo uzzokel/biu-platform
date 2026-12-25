@@ -915,6 +915,29 @@ ${cards || "<p>No external analytical reports available.</p>"}
     }
   }
 
+  async function handleDeleteReport(reportId: string) {
+    setSyncStatus("syncing");
+    try {
+      const api = odkApi as unknown as {
+        deleteExternalReport?: (id: string) => Promise<void>;
+      };
+      if (typeof api.deleteExternalReport === "function") {
+        await api.deleteExternalReport(reportId);
+      }
+      setSyncStatus("synced");
+    } catch {
+      setSyncStatus("offline");
+    }
+    setReports((prev) => {
+      const next = prev.filter((item) => item.id !== reportId);
+      try {
+        window.localStorage.setItem(STORAGE_REPORTS, JSON.stringify(next));
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  }
   async function handleUploadReport(e: React.FormEvent) {
     e.preventDefault();
     if (!reportDraft.title.trim() || !reportFile) return;
@@ -1809,13 +1832,13 @@ ${cards || "<p>No external analytical reports available.</p>"}
                           Print
                         </button>
                         {rep.previewUrl && (
-                          <a
+                          <><a
                             href={rep.previewUrl}
                             download={rep.fileName}
                             className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-100"
                           >
                             Download
-                          </a>
+                          </a><button type="button" onClick={() => handleDeleteReport(rep.id)} className="rounded-lg border border-red-500/40 bg-red-950/50 px-2.5 py-1 text-xs font-semibold text-red-200 hover:bg-red-900/60">Delete</button></>
                         )}
                       </div>
                     </div>
@@ -1938,6 +1961,8 @@ ${cards || "<p>No external analytical reports available.</p>"}
     </div>
   );
 }
+
+
 
 
 

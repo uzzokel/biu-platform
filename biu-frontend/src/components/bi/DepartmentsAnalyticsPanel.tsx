@@ -1,6 +1,6 @@
 ﻿"use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { KpiYoYChartCard } from "@/components/departments/KpiYoYChartCard";
 import PowerBIEmbed from "@/components/bi/PowerBIEmbed";
 import StreamlitEmbed from "@/components/bi/StreamlitEmbed";
@@ -40,13 +40,6 @@ const DEPARTMENT_DB_ALIASES: Record<string, string> = {
   "Reform Coordination and Service Improvement": "Reform Coordination & Service Improvement",
   "Press and Public Relations": "Press and Public Relation Department",
 };
-
-const REVERSE_DEPARTMENT_ALIASES: Record<string, string> = Object.fromEntries(
-  Object.entries(DEPARTMENT_DB_ALIASES).map(([canonical, dbLabel]) => [
-    dbLabel.toLowerCase(),
-    canonical,
-  ])
-);
 
 function resolveDbDepartmentQuery(deptName: string): string {
   return DEPARTMENT_DB_ALIASES[deptName] ?? deptName;
@@ -203,11 +196,7 @@ function resolveCustomConfigKey(
   deptName: string
 ): string | null {
   const slug = toDeptSlug(deptName);
-  const candidates = [
-    `dept_${slug}`,
-    slug,
-    `department_${slug}`,
-  ];
+  const candidates = [`dept_${slug}`, slug, `department_${slug}`];
   for (const key of candidates) {
     if (key === "odk") continue;
     const entry = config[key];
@@ -224,7 +213,6 @@ function resolveCustomConfigKey(
 function rowRecord(row: DepartmentKPI): Record<string, unknown> {
   return row as unknown as Record<string, unknown>;
 }
-
 
 function getResultArea(row: DepartmentKPI): string {
   const rec = rowRecord(row);
@@ -243,12 +231,20 @@ function getPeriodLabel(row: DepartmentKPI): string {
   return String(raw ?? "").trim();
 }
 
-function getNumericField(row: DepartmentKPI, keys: string[], fallback = 0): number {
+function getNumericField(
+  row: DepartmentKPI,
+  keys: string[],
+  fallback = 0
+): number {
   const rec = rowRecord(row);
   for (const k of keys) {
     const val = rec[k];
     if (typeof val === "number" && Number.isFinite(val)) return val;
-    if (typeof val === "string" && val.trim() !== "" && Number.isFinite(Number(val))) {
+    if (
+      typeof val === "string" &&
+      val.trim() !== "" &&
+      Number.isFinite(Number(val))
+    ) {
       return Number(val);
     }
   }
@@ -258,7 +254,15 @@ function getNumericField(row: DepartmentKPI, keys: string[], fallback = 0): numb
 function getAchievedValue(row: DepartmentKPI): number {
   return getNumericField(
     row,
-    ["achieved", "achieved_value", "actual", "actual_value", "current_value", "current", "value"],
+    [
+      "achieved",
+      "achieved_value",
+      "actual",
+      "actual_value",
+      "current_value",
+      "current",
+      "value",
+    ],
     0
   );
 }
@@ -287,11 +291,27 @@ function getUnitField(row: DepartmentKPI): string {
 
 function computeAchievementRate(row: DepartmentKPI): number | null {
   const rec = rowRecord(row);
-  const achievedRaw = rec.achieved ?? rec.achieved_value ?? rec.actual ?? rec.actual_value ?? rec.current_value ?? rec.current ?? rec.value;
-  const targetRaw = rec.target ?? rec.target_value ?? rec.goal ?? rec.planned ?? rec.planned_value;
+  const achievedRaw =
+    rec.achieved ??
+    rec.achieved_value ??
+    rec.actual ??
+    rec.actual_value ??
+    rec.current_value ??
+    rec.current ??
+    rec.value;
+  const targetRaw =
+    rec.target ??
+    rec.target_value ??
+    rec.goal ??
+    rec.planned ??
+    rec.planned_value;
   if (
-    achievedRaw === undefined || achievedRaw === null || achievedRaw === "" ||
-    targetRaw === undefined || targetRaw === null || targetRaw === ""
+    achievedRaw === undefined ||
+    achievedRaw === null ||
+    achievedRaw === "" ||
+    targetRaw === undefined ||
+    targetRaw === null ||
+    targetRaw === ""
   ) {
     return null;
   }
@@ -325,6 +345,106 @@ function mapReportDto(d: ExternalReportDto): ExternalReportItem {
   };
 }
 
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function printElementAsPdf(el: HTMLElement | null, docTitle: string) {
+  if (!el) {
+    window.print();
+    return;
+  }
+  const prevTitle = document.title;
+  document.title = docTitle;
+
+  const printWin = window.open("", "_blank", "width=1024,height=768");
+  if (!printWin) {
+    window.print();
+    document.title = prevTitle;
+    return;
+  }
+
+  const clone = el.cloneNode(true) as HTMLElement;
+  clone.querySelectorAll(".no-print").forEach((node) => node.remove());
+
+  clone.querySelectorAll("textarea").forEach((ta) => {
+    const src = ta as HTMLTextAreaElement;
+    const block = document.createElement("div");
+    block.className = "print-field-block";
+    block.textContent = src.value || "—";
+    ta.replaceWith(block);
+  });
+
+  clone.querySelectorAll("input, select").forEach((ctrl) => {
+    const elCtrl = ctrl as HTMLInputElement | HTMLSelectElement;
+    if (elCtrl instanceof HTMLInputElement && elCtrl.type === "file") {
+      ctrl.remove();
+      return;
+    }
+    const val =
+      elCtrl instanceof HTMLSelectElement
+        ? elCtrl.options[elCtrl.selectedIndex]?.text ?? elCtrl.value
+        : elCtrl.value;
+    const line = document.createElement("div");
+    line.className = "print-field-line";
+    line.textContent = val || "—";
+    ctrl.replaceWith(line);
+  });
+
+  const styles = Array.from(
+    document.querySelectorAll('link[rel="stylesheet"], style')
+  )
+    .map((node) => node.outerHTML)
+    .join("\n");
+
+  const safeTitle = escapeHtml(docTitle);
+  printWin.document.open();
+  printWin.document.write(`<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>${safeTitle}</title>
+    ${styles}
+    <style>
+      @page { size: A4; margin: 14mm; }
+      body { background: #ffffff !important; color: #0f172a !important; padding: 16px; }
+      section, div { background: transparent !important; border-color: #cbd5e1 !important; color: #0f172a !important; }
+      h1, h2, h3, h4, h5, p, span, label { color: #0f172a !important; }
+      .print-field-line {
+        padding: 6px 0;
+        border-bottom: 1px solid #cbd5e1;
+        font-size: 13px;
+        font-weight: 500;
+      }
+      .print-field-block {
+        white-space: pre-wrap;
+        line-height: 1.55;
+        font-size: 12.5px;
+        padding: 10px 12px;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        background: #f8fafc !important;
+      }
+      .no-print { display: none !important; }
+      svg { max-width: 100% !important; height: auto !important; }
+    </style>
+  </head>
+  <body>${clone.outerHTML}</body>
+</html>`);
+  printWin.document.close();
+
+  printWin.focus();
+  setTimeout(() => {
+    printWin.print();
+    printWin.close();
+    document.title = prevTitle;
+  }, 300);
+}
+
 export default function DepartmentsAnalyticsPanel() {
   const [selectedDeptName, setSelectedDeptName] = useState<string>(
     FMITI_DEPARTMENTS[0].name
@@ -333,6 +453,9 @@ export default function DepartmentsAnalyticsPanel() {
   const [loadingKpis, setLoadingKpis] = useState<boolean>(false);
   const [kpiError, setKpiError] = useState<string | null>(null);
   const [selectedKpiTitle, setSelectedKpiTitle] = useState<string>("");
+
+  const kpiPrintRef = useRef<HTMLDivElement | null>(null);
+  const policyPrintRef = useRef<HTMLDivElement | null>(null);
 
   // Explicit BI navigation state (no default ODK uplift; empty when unconfigured or no analysis)
   const [biView, setBiView] = useState<"none" | "powerbi" | "streamlit">("none");
@@ -387,7 +510,8 @@ export default function DepartmentsAnalyticsPanel() {
       [
         selectedDeptName,
         resolveDbDepartmentQuery(selectedDeptName),
-        selectedDeptName === "Commercial Law Department (Trademarks, Patents, and Designs Registry)"
+        selectedDeptName ===
+        "Commercial Law Department (Trademarks, Patents, and Designs Registry)"
           ? "Patents and Designs"
           : null,
       ]
@@ -431,7 +555,9 @@ export default function DepartmentsAnalyticsPanel() {
 
         setRows(scopedRows);
         const titles = Array.from(
-          new Set(scopedRows.map((r) => (r.kpi_title || "").trim()).filter(Boolean))
+          new Set(
+            scopedRows.map((r) => (r.kpi_title || "").trim()).filter(Boolean)
+          )
         );
         setSelectedKpiTitle(titles[0] ?? "");
       } catch (err) {
@@ -469,7 +595,8 @@ export default function DepartmentsAnalyticsPanel() {
           setPolicyReportId(pol.id);
           setPolicyReport({
             headline: pol.headline || "",
-            audience: pol.audience || "Honourable Minister / Permanent Secretary",
+            audience:
+              pol.audience || "Honourable Minister / Permanent Secretary",
             keyFindings: pol.key_findings || "",
             recommendations: pol.recommendations || "",
             risksAndMitigation: pol.risks_and_mitigation || "",
@@ -485,7 +612,10 @@ export default function DepartmentsAnalyticsPanel() {
   }, []);
 
   const kpiOptions = useMemo(() => {
-    const map = new Map<string, { title: string; resultArea: string; count: number }>();
+    const map = new Map<
+      string,
+      { title: string; resultArea: string; count: number }
+    >();
     for (const r of rows) {
       const title = (r.kpi_title || "").trim();
       if (!title) continue;
@@ -621,7 +751,10 @@ export default function DepartmentsAnalyticsPanel() {
       formData.append("scope", "departments");
       formData.append("title", reportDraft.title.trim());
       formData.append("method", method);
-      formData.append("tool_source", reportDraft.toolSource.trim() || "R / Excel / PDF");
+      formData.append(
+        "tool_source",
+        reportDraft.toolSource.trim() || "R / Excel / PDF"
+      );
       formData.append("summary", reportDraft.summary.trim());
       formData.append("file", reportFile);
       const created = await odkApi.uploadExternalReport(formData);
@@ -816,7 +949,10 @@ export default function DepartmentsAnalyticsPanel() {
 
       {/* 2. Selected KPI YoY View — renders nothing when there is no data */}
       {hasKpiAnalysis && yoySeries && (
-        <section className="rounded-2xl border border-slate-800 bg-slate-950/80 p-5 space-y-4">
+        <section
+          ref={kpiPrintRef}
+          className="rounded-2xl border border-slate-800 bg-slate-950/80 p-5 space-y-4"
+        >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               {activeResultArea && (
@@ -828,9 +964,23 @@ export default function DepartmentsAnalyticsPanel() {
                 {selectedKpiTitle}
               </h4>
             </div>
-            <span className="text-xs font-mono text-slate-400">
-              {selectedKpiRows.length} YoY record(s)
-            </span>
+            <div className="flex items-center gap-3">
+              <span className="text-xs font-mono text-slate-400">
+                {selectedKpiRows.length} YoY record(s)
+              </span>
+              <button
+                type="button"
+                onClick={() =>
+                  printElementAsPdf(
+                    kpiPrintRef.current,
+                    `${activeDeptSpec.name} - ${selectedKpiTitle} Analytics`
+                  )
+                }
+                className="no-print rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-800"
+              >
+                Export / Print PDF
+              </button>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
@@ -870,7 +1020,10 @@ export default function DepartmentsAnalyticsPanel() {
       )}
 
       {/* 3. Draft & Generate Policy Report from Analysis */}
-      <section className="rounded-2xl border border-slate-800 bg-slate-950/80 p-5 space-y-4">
+      <section
+        ref={policyPrintRef}
+        className="rounded-2xl border border-slate-800 bg-slate-950/80 p-5 space-y-4"
+      >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-wider text-emerald-400">
@@ -880,7 +1033,7 @@ export default function DepartmentsAnalyticsPanel() {
               Draft & Generate Policy Report from Analysis
             </h4>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="no-print flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={handleDraftPolicyFromKpi}
@@ -890,79 +1043,114 @@ export default function DepartmentsAnalyticsPanel() {
             </button>
             <button
               type="button"
-              onClick={() => void handleSavePolicyReport()}
+              onClick={handleSavePolicyReport}
               className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-500"
             >
               Save Policy Report
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                printElementAsPdf(
+                  policyPrintRef.current,
+                  `${activeDeptSpec.name} - Policy Report`
+                )
+              }
+              className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-800"
+            >
+              Export / Print PDF
             </button>
           </div>
         </div>
 
         {policyStatus && (
-          <p className="text-xs text-emerald-400 font-mono">{policyStatus}</p>
+          <p className="text-xs text-emerald-400">{policyStatus}</p>
         )}
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <input
-            type="text"
-            placeholder="Policy Headline"
-            value={policyReport.headline}
-            onChange={(e) =>
-              setPolicyReport((p) => ({ ...p, headline: e.target.value }))
-            }
-            className="rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white"
-          />
-          <input
-            type="text"
-            placeholder="Target Audience"
-            value={policyReport.audience}
-            onChange={(e) =>
-              setPolicyReport((p) => ({ ...p, audience: e.target.value }))
-            }
-            className="rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white"
-          />
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+              Policy Heading
+            </label>
+            <input
+              type="text"
+              value={policyReport.headline}
+              onChange={(e) =>
+                setPolicyReport((p) => ({ ...p, headline: e.target.value }))
+              }
+              placeholder="Policy brief title..."
+              className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white focus:border-emerald-400 focus:outline-none"
+            />
+          </div>
+          <div>
+            <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+              Target Audience
+            </label>
+            <input
+              type="text"
+              value={policyReport.audience}
+              onChange={(e) =>
+                setPolicyReport((p) => ({ ...p, audience: e.target.value }))
+              }
+              className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white focus:border-emerald-400 focus:outline-none"
+            />
+          </div>
         </div>
 
-        <textarea
-          rows={4}
-          placeholder="Key Findings"
-          value={policyReport.keyFindings}
-          onChange={(e) =>
-            setPolicyReport((p) => ({ ...p, keyFindings: e.target.value }))
-          }
-          className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white"
-        />
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <textarea
-            rows={3}
-            placeholder="Recommendations"
-            value={policyReport.recommendations}
-            onChange={(e) =>
-              setPolicyReport((p) => ({ ...p, recommendations: e.target.value }))
-            }
-            className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white"
-          />
-          <textarea
-            rows={3}
-            placeholder="Risks & Mitigation"
-            value={policyReport.risksAndMitigation}
-            onChange={(e) =>
-              setPolicyReport((p) => ({
-                ...p,
-                risksAndMitigation: e.target.value,
-              }))
-            }
-            className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white"
-          />
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div>
+            <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+              Key Findings
+            </label>
+            <textarea
+              rows={5}
+              value={policyReport.keyFindings}
+              onChange={(e) =>
+                setPolicyReport((p) => ({ ...p, keyFindings: e.target.value }))
+              }
+              className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white focus:border-emerald-400 focus:outline-none"
+            />
+          </div>
+          <div>
+            <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+              Recommendations
+            </label>
+            <textarea
+              rows={5}
+              value={policyReport.recommendations}
+              onChange={(e) =>
+                setPolicyReport((p) => ({
+                  ...p,
+                  recommendations: e.target.value,
+                }))
+              }
+              className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white focus:border-emerald-400 focus:outline-none"
+            />
+          </div>
+          <div>
+            <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+              Risks & Mitigation
+            </label>
+            <textarea
+              rows={5}
+              value={policyReport.risksAndMitigation}
+              onChange={(e) =>
+                setPolicyReport((p) => ({
+                  ...p,
+                  risksAndMitigation: e.target.value,
+                }))
+              }
+              className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white focus:border-emerald-400 focus:outline-none"
+            />
+          </div>
         </div>
       </section>
 
       {/* 4. External Analytical Reports & Reader Feedback */}
-      <section className="rounded-2xl border border-slate-800 bg-slate-950/80 p-5 space-y-4">
+      <section className="rounded-2xl border border-slate-800 bg-slate-950/80 p-5 space-y-5">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-amber-400">
-            Evidence Repository
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-emerald-400">
+            Repository & Peer Review
           </p>
           <h4 className="text-base font-bold text-white">
             External Analytical Reports & Reader Feedback
@@ -970,61 +1158,90 @@ export default function DepartmentsAnalyticsPanel() {
         </div>
 
         <form
-          onSubmit={(e) => void handleUploadReport(e)}
-          className="grid grid-cols-1 md:grid-cols-4 gap-3 rounded-xl border border-slate-800 bg-slate-900/70 p-4"
+          onSubmit={handleUploadReport}
+          className="rounded-xl border border-slate-800 bg-slate-900/70 p-4 space-y-3"
         >
-          <input
-            type="text"
-            placeholder="Report Title"
-            value={reportDraft.title}
-            onChange={(e) =>
-              setReportDraft((d) => ({ ...d, title: e.target.value }))
-            }
-            className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"
-          />
-          <select
-            value={reportDraft.method}
-            onChange={(e) =>
-              setReportDraft((d) => ({ ...d, method: e.target.value }))
-            }
-            className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"
-          >
-            {METHODOLOGIES.map((m) => (
-              <option key={m} value={m}>
-                {m}
-              </option>
-            ))}
-          </select>
-          <input
-            type="file"
-            onChange={(e) => setReportFile(e.target.files?.[0] ?? null)}
-            className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-slate-300"
-          />
-          <button
-            type="submit"
-            className="rounded-lg bg-slate-800 border border-slate-600 px-3 py-2 text-xs font-semibold text-white hover:bg-slate-700"
-          >
-            Upload Report
-          </button>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <input
+              type="text"
+              value={reportDraft.title}
+              onChange={(e) =>
+                setReportDraft((d) => ({ ...d, title: e.target.value }))
+              }
+              placeholder="Report title..."
+              required
+              className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"
+            />
+            <select
+              value={reportDraft.method}
+              onChange={(e) =>
+                setReportDraft((d) => ({ ...d, method: e.target.value }))
+              }
+              className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"
+            >
+              {METHODOLOGIES.map((m) => (
+                <option key={m} value={m}>
+                  {m}
+                </option>
+              ))}
+            </select>
+            <input
+              type="text"
+              value={reportDraft.toolSource}
+              onChange={(e) =>
+                setReportDraft((d) => ({ ...d, toolSource: e.target.value }))
+              }
+              placeholder="Tool source (e.g. R / Excel / PDF)"
+              className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"
+            />
+          </div>
+
+          {reportDraft.method === "Others" && (
+            <input
+              type="text"
+              value={reportDraft.customMethod}
+              onChange={(e) =>
+                setReportDraft((d) => ({ ...d, customMethod: e.target.value }))
+              }
+              placeholder="Specify methodology..."
+              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"
+            />
+          )}
+
           <textarea
             rows={2}
-            placeholder="Brief executive summary..."
             value={reportDraft.summary}
             onChange={(e) =>
               setReportDraft((d) => ({ ...d, summary: e.target.value }))
             }
-            className="md:col-span-4 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"
+            placeholder="Brief executive summary..."
+            className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"
           />
+
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <input
+              type="file"
+              onChange={(e) => setReportFile(e.target.files?.[0] ?? null)}
+              required
+              className="text-xs text-slate-300"
+            />
+            <button
+              type="submit"
+              className="rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-500"
+            >
+              Upload Report
+            </button>
+          </div>
         </form>
 
         <div className="space-y-3">
           {reports.length === 0 ? (
             <p className="text-xs text-slate-400">
-              No external analytical reports uploaded for Departments yet.
+              No external analytical reports uploaded for departments yet.
             </p>
           ) : (
             reports.map((rep) => {
-              const draft = replyDrafts[rep.id] ?? {
+              const reply = replyDrafts[rep.id] ?? {
                 author: "",
                 role: "Reviewer",
                 comment: "",
@@ -1032,14 +1249,17 @@ export default function DepartmentsAnalyticsPanel() {
               return (
                 <div
                   key={rep.id}
-                  className="rounded-xl border border-slate-800 bg-slate-900/70 p-4 space-y-3"
+                  className="rounded-xl border border-slate-800 bg-slate-900/60 p-4 space-y-3"
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
-                      <p className="text-sm font-bold text-white">{rep.title}</p>
+                      <h5 className="text-sm font-semibold text-white">
+                        {rep.title}
+                      </h5>
                       <p className="text-[11px] text-slate-400">
-                        {rep.method} · {rep.fileName} ({rep.fileSizeKb} KB) ·{" "}
-                        {rep.uploadedAt}
+                        {rep.method} · {rep.toolSource} · {rep.fileName} (
+                        {rep.fileSizeKb} KB)
+                        {rep.uploadedAt ? ` · ${rep.uploadedAt}` : ""}
                       </p>
                     </div>
                     {rep.previewUrl && (
@@ -1047,65 +1267,80 @@ export default function DepartmentsAnalyticsPanel() {
                         href={rep.previewUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="text-xs font-semibold text-emerald-400 hover:underline"
+                        className="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-xs text-emerald-300 hover:bg-slate-800"
                       >
                         Download
                       </a>
                     )}
                   </div>
+
                   {rep.summary && (
                     <p className="text-xs text-slate-300">{rep.summary}</p>
                   )}
-                  <div className="space-y-1.5 border-t border-slate-800 pt-2">
-                    {rep.responses.map((rsp) => (
-                      <p key={rsp.id} className="text-xs text-slate-300">
-                        <span className="font-semibold text-white">
-                          {rsp.author}
-                        </span>{" "}
-                        ({rsp.role}): {rsp.comment}
-                      </p>
-                    ))}
-                  </div>
-                  <div className="grid grid-cols-1 md:grid-cols-4 gap-2">
+
+                  {rep.responses.length > 0 && (
+                    <div className="space-y-1.5 border-t border-slate-800 pt-2">
+                      {rep.responses.map((fb) => (
+                        <div
+                          key={fb.id}
+                          className="rounded-lg bg-slate-950/70 px-3 py-2 text-xs"
+                        >
+                          <span className="font-semibold text-white">
+                            {fb.author}
+                          </span>{" "}
+                          <span className="text-slate-400">({fb.role})</span>
+                          {fb.createdAt ? (
+                            <span className="text-slate-500">
+                              {" "}
+                              · {fb.createdAt}
+                            </span>
+                          ) : null}
+                          <p className="text-slate-300 mt-0.5">{fb.comment}</p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-1 md:grid-cols-4 gap-2 pt-1">
                     <input
                       type="text"
+                      value={reply.author}
+                      onChange={(e) =>
+                        setReplyDrafts((prev) => ({
+                          ...prev,
+                          [rep.id]: { ...reply, author: e.target.value },
+                        }))
+                      }
                       placeholder="Reviewer name"
-                      value={draft.author}
-                      onChange={(e) =>
-                        setReplyDrafts((prev) => ({
-                          ...prev,
-                          [rep.id]: { ...draft, author: e.target.value },
-                        }))
-                      }
                       className="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-white"
                     />
                     <input
                       type="text"
+                      value={reply.role}
+                      onChange={(e) =>
+                        setReplyDrafts((prev) => ({
+                          ...prev,
+                          [rep.id]: { ...reply, role: e.target.value },
+                        }))
+                      }
                       placeholder="Role"
-                      value={draft.role}
-                      onChange={(e) =>
-                        setReplyDrafts((prev) => ({
-                          ...prev,
-                          [rep.id]: { ...draft, role: e.target.value },
-                        }))
-                      }
                       className="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-white"
                     />
                     <input
                       type="text"
-                      placeholder="Feedback comment"
-                      value={draft.comment}
+                      value={reply.comment}
                       onChange={(e) =>
                         setReplyDrafts((prev) => ({
                           ...prev,
-                          [rep.id]: { ...draft, comment: e.target.value },
+                          [rep.id]: { ...reply, comment: e.target.value },
                         }))
                       }
+                      placeholder="Add reader feedback..."
                       className="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-white"
                     />
                     <button
                       type="button"
-                      onClick={() => void handleAddReply(rep.id)}
+                      onClick={() => handleAddReply(rep.id)}
                       className="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-700"
                     >
                       Post Feedback
@@ -1120,11 +1355,5 @@ export default function DepartmentsAnalyticsPanel() {
     </div>
   );
 }
-
-
-
-
-
-
 
 
