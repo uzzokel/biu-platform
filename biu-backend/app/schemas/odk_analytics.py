@@ -80,6 +80,7 @@ class ExternalReportOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: str
     survey_id: Optional[str] = None
+    scope: str = "odk"
     title: str
     method: str
     tool_source: str

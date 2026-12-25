@@ -111,9 +111,13 @@ def upsert_policy_report(payload: PolicyReportUpsert, db: Session = Depends(get_
 
 @router.get("/external-reports", response_model=List[ExternalReportOut])
 def list_external_reports(
-    survey_id: Optional[str] = None, db: Session = Depends(get_db)
+    scope: Optional[str] = None,
+    survey_id: Optional[str] = None,
+    db: Session = Depends(get_db),
 ):
     q = db.query(ExternalReport)
+    if scope:
+        q = q.filter(ExternalReport.scope == scope)
     if survey_id:
         q = q.filter(ExternalReport.survey_id == survey_id)
     return q.order_by(ExternalReport.uploaded_at.desc()).all()
@@ -121,6 +125,7 @@ def list_external_reports(
 
 @router.post("/external-reports", response_model=ExternalReportOut, status_code=201)
 async def upload_external_report(
+    scope: str = Form("odk"),
     title: str = Form(...),
     method: str = Form(...),
     tool_source: str = Form(...),
@@ -140,6 +145,7 @@ async def upload_external_report(
 
     report = ExternalReport(
         id=report_id,
+        scope=scope,
         survey_id=survey_id,
         title=title,
         method=method,
@@ -174,6 +180,23 @@ def download_external_report(report_id: str, db: Session = Depends(get_db)):
         media_type="application/octet-stream",
     )
 
+
+@router.delete("/external-reports/{report_id}", status_code=204)
+def delete_external_report(report_id: str, db: Session = Depends(get_db)):
+    report = (
+        db.query(ExternalReport).filter(ExternalReport.id == report_id).first()
+    )
+    if not report:
+        raise HTTPException(status_code=404, detail="Report not found")
+
+    file_path = (Path("uploads") / report.storage_key).resolve()
+    uploads_root = Path("uploads").resolve()
+    if str(file_path).startswith(str(uploads_root)) and file_path.exists():
+        file_path.unlink()
+
+    db.delete(report)
+    db.commit()
+    return None
 
 @router.post(
     "/external-reports/{report_id}/responses",
