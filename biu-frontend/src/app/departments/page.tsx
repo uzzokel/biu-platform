@@ -16,11 +16,23 @@ import {
 import type { DepartmentKPI, DepartmentKPICreateInput } from "@/types/department";
 
 const DEFAULT_DEPARTMENTS = [
-  "Monitoring & Evaluation",
-  "Trade Policy",
-  "Investment Promotion",
-  "Industrial Development",
-  "Commodity & Export Development",
+  "Industrial Development Department (IDD)",
+  "Industrial Inspectorate Department (IID)",
+  "Trade Department",
+  "Investment Promotion Department",
+  "Commodities and Export Department",
+  "Weights and Measures Department",
+  "Federal Produce Inspectorate Service (FPIS)",
+  "Commercial Law Department (Trademarks, Patents, and Designs Registry)",
+  "Human Resource Management",
+  "Finance and Accounts",
+  "Policy, Planning, Research, and Statistics (PPRS)",
+  "Procurement",
+  "Legal Services",
+  "General Services",
+  "Internal Audit",
+  "Reform Coordination and Service Improvement",
+  "Press and Public Relations",
 ];
 
 export default function DepartmentsPage() {
