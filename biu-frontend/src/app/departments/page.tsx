@@ -61,8 +61,39 @@ export default function DepartmentsPage() {
   }, []);
 
   useEffect(() => {
-    loadKpis(selectedDepartment || undefined);
-  }, [loadKpis, selectedDepartment]);
+    let cancelled = false;
+
+    const run = async () => {
+      setLoading(true);
+      setError(null);
+      try {
+        const rows = await getDepartmentKpis(
+          selectedDepartment ? { departmentName: selectedDepartment } : undefined
+        );
+        if (!cancelled) {
+          setItems(Array.isArray(rows) ? rows : []);
+        }
+      } catch (err: unknown) {
+        if (!cancelled) {
+          setError(
+            err instanceof Error
+              ? err.message
+              : "Failed to load departmental KPIs."
+          );
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    };
+
+    run();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedDepartment]);
 
   const handleCreateKpi = async (payload: DepartmentKPICreateInput) => {
     await createDepartmentKpi(payload);
