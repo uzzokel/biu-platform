@@ -1084,7 +1084,7 @@ ${cards || "<p>No external analytical reports available.</p>"}
               </button>
             ) : (
               <Link
-                href="/"
+                href="/departments"
                 className="rounded-xl border border-slate-700 bg-slate-900 px-4 py-2 text-xs font-semibold text-slate-100 hover:bg-slate-800"
               >
                 ← 10-Module Workspace
@@ -1925,7 +1925,7 @@ ${cards || "<p>No external analytical reports available.</p>"}
                 </h2>
               </div>
               <Link
-                href="/"
+                href="/departments"
                 className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-800"
               >
                 Open 10-Module Workspace ↗

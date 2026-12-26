@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const MODULES = [
-  { href: "/", label: "Departmental KPIs" },
+  { href: "/departments", label: "Departmental KPIs" },
   { href: "/awpb", label: "AWPB" },
   { href: "/parastatals", label: "Parastatals" },
   { href: "/beneficiaries", label: "Beneficiaries" },
