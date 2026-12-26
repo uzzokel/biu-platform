@@ -125,11 +125,11 @@ export default function TiiuHomepage() {
                 FMITI Intelligence Gateway
               </span>
               <h2 className="text-3xl font-extrabold tracking-tight text-slate-900 sm:text-5xl sm:leading-[1.1]">
-                Clarity for Nigeria's trade, industry, and investment corridors.
+                Clarity for Nigeria&apos;s trade, industry, and investment corridors.
               </h2>
               <p className="max-w-2xl text-base leading-relaxed text-slate-600">
                 Built on a clean editorial landing layout so leadership and partners can review the
-                Unit's mandate first, then enter the workspace. Once authentication is wired,{" "}
+                Unit&apos;s mandate first, then enter the workspace. Once authentication is wired,{" "}
                 <code className="rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-800">
                   superadmin
                 </code>{" "}
