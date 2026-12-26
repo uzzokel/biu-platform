@@ -77,6 +77,8 @@ const MANAGEMENT: ManagementDesk[] = [
 const EVIDENCE_ITEMS = [
   { src: "/IMG-20261022-WA0037.jpg", alt: "TIIU pictorial evidence 1", label: "Field Dispatch #1" },
   { src: "/images (1).jpg", alt: "TIIU pictorial evidence 2", label: "Field Dispatch #2" },
+  { src: "/download.jpg", alt: "TIIU pictorial evidence 3", label: "Field Dispatch #3" },
+  { src: "/images.jpg", alt: "TIIU pictorial evidence 4", label: "Field Dispatch #4" },
 ];
 
 const KEY_DEVELOPMENTS = [
