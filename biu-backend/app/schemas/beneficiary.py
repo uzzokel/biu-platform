@@ -6,6 +6,7 @@ class BeneficiaryResponse(BaseModel):
     id: int
     beneficiary_business_id: str
     name: str
+    phone_number: str = ""
     rc_number: str = ""
     state: str
     lga: str

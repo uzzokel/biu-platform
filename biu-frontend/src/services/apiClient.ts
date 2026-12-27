@@ -323,6 +323,7 @@ export async function createBeneficiary(
   const formData = new FormData();
   formData.append("beneficiary_business_id", payload.beneficiary_business_id);
   formData.append("name", payload.name);
+  formData.append("phone_number", (payload.phone_number || "").trim());
   formData.append("rc_number", payload.rc_number || "");
   formData.append("state", payload.state);
   formData.append("lga", payload.lga);

@@ -135,6 +135,7 @@ export function BeneficiaryRegistrationForm({
   const [yearOfRegistration, setYearOfRegistration] = useState("2026");
 
   const [name, setName] = useState("");
+  const [phoneNumber, setPhoneNumber] = useState("");
   const [gender, setGender] = useState("Female");
   const [age, setAge] = useState<string>("32");
   const [education, setEducation] = useState("B.Sc / HND");
@@ -270,6 +271,7 @@ export function BeneficiaryRegistrationForm({
     if (
       !beneficiaryBusinessId.trim() ||
       !name.trim() ||
+      !phoneNumber.trim() ||
       !lga.trim() ||
       !clusterSector.trim() ||
       !registeringOfficerId.trim()
@@ -299,6 +301,7 @@ export function BeneficiaryRegistrationForm({
       await onSubmitRecord({
         beneficiary_business_id: beneficiaryBusinessId.trim(),
         name: name.trim(),
+        phone_number: phoneNumber.trim(),
         rc_number: (verifiedRc || rcQuery).trim() || undefined,
         state,
         lga: lga.trim(),
@@ -332,6 +335,7 @@ export function BeneficiaryRegistrationForm({
       setAddress("");
       setClusterSector("");
       setName("");
+      setPhoneNumber("");
       setAnnualTurnover("0");
       setGpsLat("");
       setGpsLng("");
@@ -445,7 +449,7 @@ export function BeneficiaryRegistrationForm({
       </div>
 
       {/* ID & Name */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div>
           <label className="block text-xs font-semibold text-p60-ink mb-1">
             Beneficiary / Business ID *
@@ -468,6 +472,21 @@ export function BeneficiaryRegistrationForm({
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Full name or group/business name"
+            className="w-full border border-s30-border rounded-lg px-3 py-2 text-xs text-p60-ink focus:outline-none focus:ring-2 focus:ring-s30"
+          />
+        </div>
+      
+        <div>
+          <label className="block text-xs font-semibold text-p60-ink mb-1">
+            Phone Number *
+          </label>
+          <input
+            type="tel"
+            inputMode="tel"
+            autoComplete="tel"
+            value={phoneNumber}
+            onChange={(e) => setPhoneNumber(e.target.value)}
+            placeholder="e.g. 0803 123 4567"
             className="w-full border border-s30-border rounded-lg px-3 py-2 text-xs text-p60-ink focus:outline-none focus:ring-2 focus:ring-s30"
           />
         </div>

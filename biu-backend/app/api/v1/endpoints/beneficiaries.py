@@ -335,6 +335,7 @@ def export_beneficiaries_excel(
 async def create_beneficiary(
     beneficiary_business_id: str = Form(...),
     name: str = Form(...),
+    phone_number: str = Form(""),
     rc_number: str = Form(""),
     state: str = Form(...),
     lga: str = Form(...),
@@ -371,6 +372,7 @@ async def create_beneficiary(
     record = BeneficiaryRecord(
         beneficiary_business_id=beneficiary_business_id.strip(),
         name=name.strip(),
+        phone_number=phone_number.strip(),
         rc_number=rc_number.strip(),
         state=state.strip(),
         lga=lga.strip(),

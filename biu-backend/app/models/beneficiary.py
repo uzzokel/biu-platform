@@ -9,6 +9,7 @@ class BeneficiaryRecord(Base):
     id = Column(Integer, primary_key=True, index=True)
     beneficiary_business_id = Column(String(80), nullable=False, index=True)
     name = Column(String(200), nullable=False, index=True)
+    phone_number = Column(String(40), default="", index=True)
     rc_number = Column(String(100), default="", index=True)
 
     # Location & Enterprise Classification

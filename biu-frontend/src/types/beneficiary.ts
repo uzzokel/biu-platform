@@ -39,11 +39,13 @@ export interface BeneficiaryRecord {
   registering_officer_id: string;
   officer_state: string;
   created_at?: string;
+  phone_number?: string | null;
 }
 
 export interface BeneficiaryCreateInput {
   beneficiary_business_id: string;
   name: string;
+  phone_number?: string;
   rc_number?: string;
   state: string;
   lga: string;

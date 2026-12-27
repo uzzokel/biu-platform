@@ -153,6 +153,8 @@ export function BeneficiaryProfileCard({
 
               <div class="grid">
                 <div>
+                  <div class="field-label">Phone Number</div>
+                  <div class="field-value">${record.phone_number || "?"}</div>
                   <div class="field-label">Address</div>
                   <div class="field-value">${record.address || "—"}</div>
                 </div>
@@ -280,6 +282,14 @@ export function BeneficiaryProfileCard({
           </div>
 
           <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+              <div>
+                <dt className="text-[11px] font-semibold uppercase tracking-wider text-p60-muted">
+                  Phone Number
+                </dt>
+                <dd className="mt-0.5 font-medium text-p60-ink">
+                  {record.phone_number || "?"}
+                </dd>
+              </div>
             <div>
               <dt className="text-[11px] font-semibold uppercase tracking-wider text-p60-muted">
                 Business / Residential Address
