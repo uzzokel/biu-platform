@@ -1,5 +1,6 @@
-﻿"use client";
+"use client";
 
+import { useRbac } from "@/hooks/useRbac";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { KpiYoYChartCard } from "@/components/departments/KpiYoYChartCard";
 import PowerBIEmbed from "@/components/bi/PowerBIEmbed";
@@ -446,6 +447,7 @@ function printElementAsPdf(el: HTMLElement | null, docTitle: string) {
 }
 
 export default function DepartmentsAnalyticsPanel() {
+  const { canDelete } = useRbac();
   const [selectedDeptName, setSelectedDeptName] = useState<string>(
     FMITI_DEPARTMENTS[0].name
   );
@@ -739,6 +741,7 @@ export default function DepartmentsAnalyticsPanel() {
   }
 
   async function handleDeleteReport(reportId: string) {
+    if (!canDelete) return;
     try {
       const api = odkApi as unknown as {
         deleteExternalReport?: (id: string) => Promise<void>;
@@ -1284,7 +1287,7 @@ export default function DepartmentsAnalyticsPanel() {
                       >
                         Download
                       </a>
-                      <button type="button" onClick={() => handleDeleteReport(rep.id)} className="rounded-lg border border-red-500/40 bg-red-950/50 px-2.5 py-1 text-xs font-semibold text-red-200 hover:bg-red-900/60">Delete</button>
+                      {canDelete && (<button type="button" onClick={() => handleDeleteReport(rep.id)} className="rounded-lg border border-red-500/40 bg-red-950/50 px-2.5 py-1 text-xs font-semibold text-red-200 hover:bg-red-900/60">Delete</button>)}
                     </div>
                     )}
                   </div>

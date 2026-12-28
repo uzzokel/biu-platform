@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import React, { useEffect, useState } from "react";
 import { ModuleNav } from "@/components/shared/ModuleNav";
@@ -15,8 +15,13 @@ import {
   uploadBeneficiariesExcel,
 } from "@/services/apiClient";
 import { BeneficiaryCreateInput, BeneficiaryRecord } from "@/types/beneficiary";
+import { useAuth } from "@/components/auth/AuthProvider";
+import { getCapabilities, normalizeRole } from "@/lib/rbac";
 
 export default function BeneficiariesPage() {
+  const { user: __rbacUser } = useAuth();
+  const __rbacCaps = getCapabilities(normalizeRole(__rbacUser?.role));
+  const canDelete = __rbacCaps.mutations === "all";
   const [records, setRecords] = useState<BeneficiaryRecord[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -78,6 +83,7 @@ export default function BeneficiariesPage() {
   };
 
   const handleDeleteRecord = async (id: number) => {
+    if (!canDelete) return;
     await deleteBeneficiary(id);
     if (selectedRecord?.id === id) {
       setSelectedRecord(null);

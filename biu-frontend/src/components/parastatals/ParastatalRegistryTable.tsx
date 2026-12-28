@@ -1,4 +1,5 @@
 "use client";
+import { useRbac } from "@/hooks/useRbac";
 
 import React, { useState } from "react";
 import {
@@ -40,6 +41,7 @@ export function ParastatalRegistryTable({
   onApplyFilters,
   onDeleteRecord,
 }: ParastatalRegistryTableProps) {
+  const { canDelete } = useRbac();
   const [deletingId, setDeletingId] = useState<number | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [page, setPage] = useState(1);
@@ -53,6 +55,7 @@ export function ParastatalRegistryTable({
   );
 
   const handleDelete = async (id: number) => {
+    if (!canDelete) return;
     setDeleteError(null);
     setDeletingId(id);
     try {
@@ -245,7 +248,8 @@ export function ParastatalRegistryTable({
                       ))}
                     </td>
                     <td className="p-3 text-center">
-                      <button
+                      {canDelete && (
+<button
                         type="button"
                         disabled={isDeleting}
                         onClick={() => handleDelete(row.id)}
@@ -253,6 +257,7 @@ export function ParastatalRegistryTable({
                       >
                         {isDeleting ? "Deleting..." : "Delete"}
                       </button>
+                      )}
                     </td>
                   </tr>
                 );

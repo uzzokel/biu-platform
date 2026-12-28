@@ -18,8 +18,13 @@ import {
   ParastatalRecord,
   ParastatalRecordCreateInput,
 } from "@/types/parastatal";
+import { useAuth } from "@/components/auth/AuthProvider";
+import { getCapabilities, normalizeRole } from "@/lib/rbac";
 
 export default function ParastatalsPage() {
+  const { user: __rbacUser } = useAuth();
+  const __rbacCaps = getCapabilities(normalizeRole(__rbacUser?.role));
+  const canDelete = __rbacCaps.mutations === "all";
   const [selectedParastatal, setSelectedParastatal] = useState<string>("cac");
   const [records, setRecords] = useState<ParastatalRecord[]>([]);
   const [loading, setLoading] = useState(false);
@@ -104,6 +109,7 @@ export default function ParastatalsPage() {
   };
 
   const handleDeleteRecord = async (id: number) => {
+    if (!canDelete) return;
     await deleteParastatalRecord(id);
     await loadRecords();
   };

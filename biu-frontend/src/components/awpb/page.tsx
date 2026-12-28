@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import Link from "next/link";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
@@ -25,6 +25,8 @@ import type {
   AwppbWorkplanItem,
   RagStatus,
 } from "@/types/awpb";
+import { useAuth } from "@/components/auth/AuthProvider";
+import { getCapabilities, normalizeRole } from "@/lib/rbac";
 
 type ActiveTab = "construction" | "performance" | "analysis";
 
@@ -89,6 +91,9 @@ function RagBadge({ status }: { status: RagStatus }) {
 }
 
 export default function AwpbPage() {
+  const { user: __rbacUser } = useAuth();
+  const __rbacCaps = getCapabilities(normalizeRole(__rbacUser?.role));
+  const canDelete = __rbacCaps.mutations === "all";
   const [tab, setTab] = useState<ActiveTab>("construction");
   const [filters, setFilters] = useState<AwppbFilters>({});
   const [items, setItems] = useState<AwppbWorkplanItem[]>([]);
@@ -294,6 +299,7 @@ export default function AwpbPage() {
   };
 
   const handleDelete = async (id: number) => {
+    if (!canDelete) return;
     try {
       await deleteWorkplanItem(id);
       notify("Workplan item deleted.");
@@ -599,13 +605,15 @@ export default function AwpbPage() {
                         >
                           Edit
                         </button>
-                        <button
+                        {canDelete && (
+<button
                           type="button"
                           onClick={() => handleDelete(item.id)}
                           className="text-xs font-medium text-red-700 hover:underline"
                         >
                           Delete
                         </button>
+                        )}
                       </td>
                     </tr>
                   );

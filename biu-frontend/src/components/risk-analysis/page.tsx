@@ -1,5 +1,6 @@
 "use client";
 
+import { useRbac } from "@/hooks/useRbac";
 import React, { useEffect, useMemo, useState } from "react";
 import { ModuleNav } from "@/components/shared/ModuleNav";
 import {
@@ -96,6 +97,7 @@ function SeverityBadge({
 }
 
 export default function RiskAnalysisPage() {
+  const { canDelete } = useRbac();
   const [entries, setEntries] = useState<RiskEntryRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -269,6 +271,7 @@ export default function RiskAnalysisPage() {
   };
 
   const handleDelete = async (id: number) => {
+    if (!canDelete) return;
     if (
       typeof window !== "undefined" &&
       !window.confirm("Delete this risk entry? This cannot be undone.")
@@ -877,13 +880,15 @@ export default function RiskAnalysisPage() {
                   >
                     Edit
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => handleDelete(entry.id)}
-                    className="font-medium text-red-700 hover:underline"
-                  >
-                    Delete
-                  </button>
+                  {canDelete && (
+                    <button
+                      type="button"
+                      onClick={() => handleDelete(entry.id)}
+                      className="font-medium text-red-700 hover:underline"
+                    >
+                      Delete
+                    </button>
+                  )}
                 </td>
               </tr>
             ))}

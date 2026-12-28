@@ -1,5 +1,6 @@
 "use client";
 
+import { useRbac } from "@/hooks/useRbac";
 import React, { useMemo, useState } from "react";
 import { NIGERIAN_STATES } from "@/types/parastatal";
 import { BeneficiaryRecord } from "@/types/beneficiary";
@@ -144,6 +145,7 @@ export function BeneficiaryRegistryTable({
   onDeleteRecord,
   onSelectRecord,
 }: BeneficiaryRegistryTableProps) {
+  const { canDelete } = useRbac();
   const [page, setPage] = useState(1);
   const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
   const [activeCard, setActiveCard] = useState<BeneficiaryRecord | null>(null);
@@ -418,34 +420,40 @@ export function BeneficiaryRegistryTable({
                       >
                         Card
                       </button>
-                      {confirmDeleteId === row.id ? (
-                        <>
+                      {canDelete && (
+                        confirmDeleteId === row.id ? (
+                          <>
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                if (!canDelete) return;
+                                await onDeleteRecord(row.id);
+                                setConfirmDeleteId(null);
+                              }}
+                              className="px-2 py-1 text-[11px] font-semibold bg-red-600 text-white rounded-md"
+                            >
+                              Confirm
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteId(null)}
+                              className="px-2 py-1 text-[11px] bg-slate-100 text-slate-700 rounded-md"
+                            >
+                              Cancel
+                            </button>
+                          </>
+                        ) : (
                           <button
                             type="button"
-                            onClick={async () => {
-                              await onDeleteRecord(row.id);
-                              setConfirmDeleteId(null);
+                            onClick={() => {
+                              if (!canDelete) return;
+                              setConfirmDeleteId(row.id);
                             }}
-                            className="px-2 py-1 text-[11px] font-semibold bg-red-600 text-white rounded-md"
+                            className="px-2.5 py-1 text-[11px] font-medium text-red-700 bg-red-50 hover:bg-red-100 rounded-md transition"
                           >
-                            Confirm
+                            Delete
                           </button>
-                          <button
-                            type="button"
-                            onClick={() => setConfirmDeleteId(null)}
-                            className="px-2 py-1 text-[11px] bg-slate-100 text-slate-700 rounded-md"
-                          >
-                            Cancel
-                          </button>
-                        </>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => setConfirmDeleteId(row.id)}
-                          className="px-2.5 py-1 text-[11px] font-medium text-red-700 bg-red-50 hover:bg-red-100 rounded-md transition"
-                        >
-                          Delete
-                        </button>
+                        )
                       )}
                     </div>
                   </td>

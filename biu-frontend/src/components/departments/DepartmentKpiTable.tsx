@@ -2,19 +2,26 @@
 
 import React, { useState } from "react";
 import { exportDepartmentKpisToExcel } from "@/services/kpiExcelExport";
+import { useAuth } from "@/components/auth/AuthProvider";
+import { getCapabilities, normalizeRole } from "@/lib/rbac";
 import { DepartmentKPI } from "@/types/department";
 
 const PAGE_SIZE = 10;
 
 interface DepartmentKpiTableProps {
   items: DepartmentKPI[];
-  onDeleteKpi: (id: number) => Promise<void>;
+  onDeleteKpi?: (id: number) => Promise<void>;
 }
 
 export function DepartmentKpiTable({
   items,
   onDeleteKpi,
 }: DepartmentKpiTableProps) {
+  const { user } = useAuth();
+  const caps = getCapabilities(normalizeRole(user?.role));
+  const canDelete = caps.mutations === "all" && typeof onDeleteKpi === "function";
+  const canExport = caps.exportPrint;
+
   const [deletingId, setDeletingId] = useState<number | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
@@ -26,6 +33,8 @@ export function DepartmentKpiTable({
   const paginatedItems = items.slice(startIndex, startIndex + PAGE_SIZE);
 
   const handleDelete = async (id: number) => {
+    if (!canDelete) return;
+    if (!canDelete || !onDeleteKpi) return;
     setDeleteError(null);
     setDeletingId(id);
     try {
@@ -51,14 +60,16 @@ export function DepartmentKpiTable({
           </span>
         </div>
 
-        <button
-          type="button"
-          disabled={items.length === 0}
-          onClick={() => exportDepartmentKpisToExcel(items)}
-          className="px-3.5 py-1.5 text-xs font-medium text-s30 bg-s30-soft hover:bg-s30 hover:text-white border border-s30-border rounded-lg transition disabled:opacity-40 disabled:pointer-events-none"
-        >
-          Export Table (.xlsx)
-        </button>
+        {canExport && (
+          <button
+            type="button"
+            disabled={items.length === 0}
+            onClick={() => exportDepartmentKpisToExcel(items)}
+            className="px-3.5 py-1.5 text-xs font-medium text-s30 bg-s30-soft hover:bg-s30 hover:text-white border border-s30-border rounded-lg transition disabled:opacity-40 disabled:pointer-events-none"
+          >
+            Export Table (.xlsx)
+          </button>
+        )}
       </div>
 
       {deleteError && (
@@ -78,13 +89,13 @@ export function DepartmentKpiTable({
               <th className="p-3 text-right">Target</th>
               <th className="p-3 text-right">Achieved</th>
               <th className="p-3 text-right">Rate</th>
-              <th className="p-3 text-center">Action</th>
+              {canDelete && <th className="p-3 text-center">Action</th>}
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 bg-white">
             {paginatedItems.length === 0 ? (
               <tr>
-                <td colSpan={8} className="p-6 text-center text-slate-400">
+                <td colSpan={canDelete ? 8 : 7} className="p-6 text-center text-slate-400">
                   No department KPIs recorded yet.
                 </td>
               </tr>
@@ -112,16 +123,18 @@ export function DepartmentKpiTable({
                     <td className="p-3 text-right font-mono font-bold text-emerald-700">
                       {row.achievement_rate}%
                     </td>
-                    <td className="p-3 text-center">
-                      <button
-                        type="button"
-                        disabled={isDeleting}
-                        onClick={() => handleDelete(row.id)}
-                        className="text-red-600 hover:underline font-medium disabled:opacity-40"
-                      >
-                        {isDeleting ? "Deleting..." : "Delete"}
-                      </button>
-                    </td>
+                    {canDelete && (
+                      <td className="p-3 text-center">
+                        <button
+                          type="button"
+                          disabled={isDeleting}
+                          onClick={() => handleDelete(row.id)}
+                          className="text-red-600 hover:underline font-medium disabled:opacity-40"
+                        >
+                          {isDeleting ? "Deleting..." : "Delete"}
+                        </button>
+                      </td>
+                    )}
                   </tr>
                 );
               })

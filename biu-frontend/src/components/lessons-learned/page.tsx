@@ -22,6 +22,8 @@ import {
   exportLessonsRegisterPdf,
   exportPolicyReportsPdf,
 } from "@/utils/lessonsPdfExport";
+import { useAuth } from "@/components/auth/AuthProvider";
+import { getCapabilities, normalizeRole } from "@/lib/rbac";
 
 type ActiveModuleTab = "capture" | "policy";
 
@@ -130,6 +132,9 @@ function SeverityBadge({ severity }: { severity: SeverityLevel }) {
 }
 
 export default function LessonsLearnedPage() {
+  const { user: __rbacUser } = useAuth();
+  const __rbacCaps = getCapabilities(normalizeRole(__rbacUser?.role));
+  const canDelete = __rbacCaps.mutations === "all";
   const [activeTab, setActiveTab] = useState<ActiveModuleTab>("capture");
   const [lessons, setLessons] = useState<LessonCaptureRecord[]>([]);
   const [policyReports, setPolicyReports] = useState<PolicyReportRecord[]>([]);
@@ -288,6 +293,7 @@ export default function LessonsLearnedPage() {
   };
 
   const handleDeleteLesson = async (id: number) => {
+    if (!canDelete) return;
     try {
       setError(null);
       await deleteLesson(id);
@@ -899,13 +905,15 @@ export default function LessonsLearnedPage() {
                         >
                           Edit
                         </button>
-                        <button
+                        {canDelete && (
+<button
                           type="button"
                           onClick={() => handleDeleteLesson(item.id)}
                           className="text-xs font-medium text-red-700 hover:underline"
                         >
                           Delete
                         </button>
+                        )}
                       </div>
                     </td>
                   </tr>

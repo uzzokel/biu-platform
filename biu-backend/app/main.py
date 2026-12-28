@@ -93,3 +93,7 @@ app.include_router(odk_analyzed_files.router)
 @app.get("/health")
 def health_check():
     return {"status": "ok", "service": settings.APP_NAME}
+from app.auth_routes import auth_router
+
+app.include_router(auth_router, prefix="/api/v1")
+app.include_router(auth_router, prefix="", tags=["auth-compat"])

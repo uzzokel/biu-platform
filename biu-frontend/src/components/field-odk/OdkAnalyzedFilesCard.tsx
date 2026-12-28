@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import React, { useCallback, useEffect, useState } from "react";
 import {
@@ -8,6 +8,8 @@ import {
   uploadAnalyzedFile,
 } from "@/lib/odkAnalyzedFilesApi";
 import type { OdkAnalyzedFile } from "@/types/odkAnalyzedFile";
+import { useAuth } from "@/components/auth/AuthProvider";
+import { getCapabilities, normalizeRole } from "@/lib/rbac";
 
 function formatBytes(bytes: number): string {
   if (!bytes) return "0 B";
@@ -18,6 +20,11 @@ function formatBytes(bytes: number): string {
 }
 
 export function OdkAnalyzedFilesCard() {
+  const { user: __rbacUser } = useAuth();
+  const __rbacCaps = getCapabilities(normalizeRole(__rbacUser?.role));
+  const canDelete = __rbacCaps.mutations === "all";
+  const canExport = __rbacCaps.exportPrint;
+
   const [files, setFiles] = useState<OdkAnalyzedFile[]>([]);
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
@@ -50,7 +57,16 @@ export function OdkAnalyzedFilesCard() {
   }, []);
 
   useEffect(() => {
-    refreshFiles();
+    let active = true;
+    const timer = window.setTimeout(() => {
+      if (active) {
+        void refreshFiles();
+      }
+    }, 0);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
   }, [refreshFiles]);
 
   const handleUpload = async (e: React.FormEvent) => {
@@ -87,6 +103,7 @@ export function OdkAnalyzedFilesCard() {
   };
 
   const handleDelete = async (row: OdkAnalyzedFile) => {
+    if (!canDelete) return;
     setDeletingId(row.id);
     setFeedback(null);
     try {
@@ -207,7 +224,7 @@ export function OdkAnalyzedFilesCard() {
         />
         <button
           type="button"
-          onClick={() => refreshFiles(search)}
+          onClick={() => void refreshFiles(search)}
           className="px-3.5 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold hover:bg-slate-50"
         >
           Search
@@ -217,7 +234,7 @@ export function OdkAnalyzedFilesCard() {
             type="button"
             onClick={() => {
               setSearch("");
-              refreshFiles("");
+              void refreshFiles("");
             }}
             className="px-3 py-1.5 rounded-lg text-xs text-slate-600 hover:bg-slate-100"
           >
@@ -267,33 +284,40 @@ export function OdkAnalyzedFilesCard() {
                       )}
                     </td>
                     <td className="p-3 font-mono text-slate-600 whitespace-nowrap">
-                      {row.reporting_period || "—"}
+                      {row.reporting_period || "â€”"}
                     </td>
                     <td className="p-3 text-right font-mono text-slate-600 whitespace-nowrap">
                       {formatBytes(row.file_size)}
                     </td>
                     <td className="p-3 text-slate-700 whitespace-nowrap">
-                      {row.uploaded_by || "—"}
+                      {row.uploaded_by || "â€”"}
                     </td>
                     <td className="p-3 font-mono text-slate-500 whitespace-nowrap">
                       {new Date(row.uploaded_at).toLocaleString()}
                     </td>
                     <td className="p-3 text-center whitespace-nowrap space-x-3">
-                      <a
-                        href={getAnalyzedFileDownloadUrl(row.id)}
-                        download
-                        className="text-slate-900 hover:underline font-semibold"
-                      >
-                        Download
-                      </a>
-                      <button
-                        type="button"
-                        disabled={isDeleting}
-                        onClick={() => handleDelete(row)}
-                        className="text-red-600 hover:underline font-medium disabled:opacity-40"
-                      >
-                        {isDeleting ? "Deleting..." : "Delete"}
-                      </button>
+                      {canExport && (
+                        <a
+                          href={getAnalyzedFileDownloadUrl(row.id)}
+                          download
+                          className="text-slate-900 hover:underline font-semibold"
+                        >
+                          Download
+                        </a>
+                      )}
+                      {canDelete && (
+                        <button
+                          type="button"
+                          disabled={isDeleting}
+                          onClick={() => void handleDelete(row)}
+                          className="text-red-600 hover:underline font-medium disabled:opacity-40"
+                        >
+                          {isDeleting ? "Deleting..." : "Delete"}
+                        </button>
+                      )}
+                      {!canExport && !canDelete && (
+                        <span className="text-slate-400">Read-only</span>
+                      )}
                     </td>
                   </tr>
                 );

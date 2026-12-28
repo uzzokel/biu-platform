@@ -3,6 +3,8 @@
 import React, { useState } from "react";
 import { exportOdkSubmissionsToExcel } from "@/services/fieldOdkExcelExport";
 import { OdkFormDefinition, OdkSubmission } from "@/types/fieldOdk";
+import { useAuth } from "@/components/auth/AuthProvider";
+import { getCapabilities, normalizeRole } from "@/lib/rbac";
 
 const PAGE_SIZE = 10;
 
@@ -23,6 +25,9 @@ export function FieldOdkTable({
   onFilterChange,
   onDeleteSubmission,
 }: FieldOdkTableProps) {
+  const { user: __rbacUser } = useAuth();
+  const __rbacCaps = getCapabilities(normalizeRole(__rbacUser?.role));
+  const canDelete = __rbacCaps.mutations === "all";
   const [deletingId, setDeletingId] = useState<number | null>(null);
   const [activeRow, setActiveRow] = useState<OdkSubmission | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
@@ -34,6 +39,7 @@ export function FieldOdkTable({
   const paginatedItems = items.slice(startIndex, startIndex + PAGE_SIZE);
 
   const handleDelete = async (id: number) => {
+    if (!canDelete) return;
     setDeletingId(id);
     try {
       await onDeleteSubmission(id);
@@ -166,7 +172,8 @@ export function FieldOdkTable({
                       >
                         View
                       </button>
-                      <button
+                      {canDelete && (
+<button
                         type="button"
                         disabled={isDeleting}
                         onClick={() => handleDelete(row.id)}
@@ -174,6 +181,7 @@ export function FieldOdkTable({
                       >
                         {isDeleting ? "Deleting..." : "Delete"}
                       </button>
+                      )}
                     </td>
                   </tr>
                 );

@@ -1,6 +1,6 @@
-﻿"use client";
+"use client";
 
-import { PARASTATALS_REGISTRY, PARASTATAL_BY_CODE, type ParastatalAgency } from "@/types/parastatals";
+import { PARASTATALS_REGISTRY, PARASTATAL_BY_CODE } from "@/types/parastatals";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { KpiYoYChartCard } from "@/components/departments/KpiYoYChartCard";
 import PowerBIEmbed from "@/components/bi/PowerBIEmbed";
@@ -161,6 +161,44 @@ function resolveCustomConfigKey(
 function rowRecord(row: DepartmentKPI): Record<string, unknown> {
   return row as unknown as Record<string, unknown>;
 }
+
+const normalizeParastatalRecordToKpiRow = (rec: Record<string, unknown>) => {
+  const kpiTitle = String(
+    rec.kpi_title ?? rec.objective ?? rec.key_result_area ?? rec.company_name ?? "Recorded KPI"
+  ).trim();
+  const areaOfFocus = String(rec.key_result_area ?? rec.sector ?? "").trim();
+  const period = String(rec.reporting_period ?? rec.record_year ?? "").trim();
+  return {
+    ...(rec as object),
+    department_name: String(rec.parastatal_code ?? rec.company_name ?? ""),
+    kpi_title: kpiTitle,
+    area_of_focus: areaOfFocus,
+    result_area: areaOfFocus,
+    reporting_period: period,
+    baseline_value: Number(rec.baseline_value ?? 0),
+    target_value: Number(rec.target_value ?? 0),
+    achieved_value: Number(rec.achieved_value ?? 0),
+    achievement_rate: Number(rec.achievement_rate ?? 0),
+    narrative: String(rec.narrative ?? ""),
+  } as unknown as (typeof window extends never ? never : Record<string, unknown>);
+};
+
+const getRowKpiTitle = (row: unknown): string => {
+  const rec =
+    row && typeof row === "object"
+      ? (row as Record<string, unknown>)
+      : rowRecord(row as never);
+  const raw =
+    rec.kpi_title ??
+    rec.title ??
+    rec.kpi_name ??
+    rec.metric_name ??
+    rec.objective ??
+    rec.kra ??
+    "";
+  return String(raw).trim();
+};
+
 
 function getResultArea(row: DepartmentKPI): string {
   const rec = rowRecord(row);
@@ -546,42 +584,6 @@ export default function ParastatalsAnalyticsPanel() {
       active = false;
     };
   }, []);
-const normalizeParastatalRecordToKpiRow = (rec: Record<string, unknown>) => {
-  const kpiTitle = String(
-    rec.kpi_title ?? rec.objective ?? rec.key_result_area ?? rec.company_name ?? "Recorded KPI"
-  ).trim();
-  const areaOfFocus = String(rec.key_result_area ?? rec.sector ?? "").trim();
-  const period = String(rec.reporting_period ?? rec.record_year ?? "").trim();
-  return {
-    ...(rec as object),
-    department_name: String(rec.parastatal_code ?? rec.company_name ?? ""),
-    kpi_title: kpiTitle,
-    area_of_focus: areaOfFocus,
-    result_area: areaOfFocus,
-    reporting_period: period,
-    baseline_value: Number(rec.baseline_value ?? 0),
-    target_value: Number(rec.target_value ?? 0),
-    achieved_value: Number(rec.achieved_value ?? 0),
-    achievement_rate: Number(rec.achievement_rate ?? 0),
-    narrative: String(rec.narrative ?? ""),
-  } as unknown as (typeof window extends never ? never : Record<string, unknown>);
-};
-
-const getRowKpiTitle = (row: unknown): string => {
-  const rec =
-    row && typeof row === "object"
-      ? (row as Record<string, unknown>)
-      : rowRecord(row as never);
-  const raw =
-    rec.kpi_title ??
-    rec.title ??
-    rec.kpi_name ??
-    rec.metric_name ??
-    rec.objective ??
-    rec.kra ??
-    "";
-  return String(raw).trim();
-};
 
 
 

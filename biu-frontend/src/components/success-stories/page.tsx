@@ -21,6 +21,8 @@ import {
   buildMapsUrl,
   exportSuccessStoriesPdf,
 } from "@/utils/successStoriesPdfExport";
+import { useAuth } from "@/components/auth/AuthProvider";
+import { getCapabilities, normalizeRole } from "@/lib/rbac";
 
 const DRAFT_STORY_CODE = "SS-QT42026-NEW";
 
@@ -80,6 +82,9 @@ function ReplicabilityBadge({ level }: { level: ReplicabilityLevel }) {
 }
 
 export default function SuccessStoriesPage() {
+  const { user: __rbacUser } = useAuth();
+  const __rbacCaps = getCapabilities(normalizeRole(__rbacUser?.role));
+  const canDelete = __rbacCaps.mutations === "all";
   const [stories, setStories] = useState<SuccessStoryRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -273,6 +278,7 @@ export default function SuccessStoriesPage() {
   };
 
   const handleDelete = async (id: number) => {
+    if (!canDelete) return;
     try {
       setError(null);
       await deleteSuccessStory(id);
@@ -859,13 +865,15 @@ export default function SuccessStoriesPage() {
                       >
                         Edit
                       </button>
-                      <button
+                      {canDelete && (
+<button
                         type="button"
                         onClick={() => handleDelete(story.id)}
                         className="font-medium text-red-700 hover:underline"
                       >
                         Delete
                       </button>
+                      )}
                     </div>
                   </td>
                 </tr>

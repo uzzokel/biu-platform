@@ -1,4 +1,8 @@
-"use client";
+﻿"use client";
+
+import { useRouter } from "next/navigation";
+import { AuthHeaderControls } from "@/components/auth/AuthHeaderControls";
+
 
 import React, { useState } from "react";
 import Link from "next/link";
@@ -105,6 +109,7 @@ const KEY_DEVELOPMENTS = [
 ];
 
 export default function TiiuHomepage() {
+  const router = useRouter();
   const [developmentsExpanded, setDevelopmentsExpanded] = useState(false);
   const [coatOfArmsMissing, setCoatOfArmsMissing] = useState(false);
   const [brokenImages, setBrokenImages] = useState<Record<string, boolean>>({});
@@ -174,29 +179,7 @@ export default function TiiuHomepage() {
           </div>
 
           <nav className="order-2 flex flex-wrap items-center justify-end gap-2.5 md:order-3">
-            <Link
-              href="/analytics"
-              title="Direct entry to BI/parastatals workspace; superadmin unlocks all modules after auth"
-              className="rounded-lg border border-[#16a34a]/60 bg-[#16a34a]/20 px-3.5 py-1.5 text-xs font-semibold text-[#dcfce7] transition hover:bg-[#16a34a]/35"
-            >
-              Analytics
-            </Link>
-            <button
-              type="button"
-              onClick={() => {
-                document.getElementById("contact")?.scrollIntoView({ behavior: "smooth" });
-              }}
-              className="rounded-lg border border-white/25 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:border-[#4ade80] hover:bg-white/10"
-            >
-              Register
-            </button>
-            <Link
-              href="/departments"
-              className="rounded-lg px-4 py-1.5 text-xs font-semibold text-white transition hover:opacity-95"
-              style={{ backgroundColor: COLORS.accent }}
-            >
-              Workspace
-            </Link>
+            <AuthHeaderControls onOpenAdminDashboard={() => router.push("/admin/approvals")} />
           </nav>
         </div>
       </header>
@@ -584,3 +567,7 @@ export default function TiiuHomepage() {
     </div>
   );
 }
+
+
+
+

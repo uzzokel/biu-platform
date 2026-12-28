@@ -1,4 +1,5 @@
-﻿from io import BytesIO
+from app.auth_routes import require_superadmin
+from io import BytesIO
 import httpx
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
 from fastapi.responses import StreamingResponse
@@ -357,7 +358,7 @@ async def upload_parastatal_records(
 
 
 @router.delete("/records/{record_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_parastatal_record(record_id: int, db: Session = Depends(get_db)):
+def delete_parastatal_record(record_id: int, db: Session = Depends(get_db), _: dict = Depends(require_superadmin)):
     record = db.query(ParastatalRecord).filter(ParastatalRecord.id == record_id).first()
     if not record:
         raise HTTPException(status_code=404, detail="Parastatal record not found")

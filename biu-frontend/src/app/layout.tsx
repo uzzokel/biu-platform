@@ -1,6 +1,7 @@
-import type { Metadata } from "next";
+﻿import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import { AuthProvider } from "@/components/auth/AuthProvider";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -13,9 +14,14 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "FMITI ? Trade & Investment Intelligence Unit (TIIU)",
+  title: "FMITI Trade & Investment Intelligence Unit (TIIU)",
   description:
-    "Federal Ministry of Industry, Trade and Investment ? Trade & Investment Intelligence Unit portal and executive gateway.",
+    "Federal Ministry of Industry,Trade and Investment Trade & Investment Intelligence Unit portal and executive gateway.",
+  icons: {
+    icon: [{ url: "/logofimit.jpg", type: "image/jpg" }],
+    shortcut: "/logofimit.jpg",
+    apple: "/logofimit.jpg",
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -24,7 +30,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">
+        <AuthProvider>{children}</AuthProvider>
+      </body>
     </html>
   );
 }

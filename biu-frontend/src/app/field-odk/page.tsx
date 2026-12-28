@@ -17,8 +17,13 @@ import {
   OdkFormDefinition,
   OdkSubmission,
 } from "@/types/fieldOdk";
+import { useAuth } from "@/components/auth/AuthProvider";
+import { getCapabilities, normalizeRole } from "@/lib/rbac";
 
 export default function FieldOdkPage() {
+  const { user: __rbacUser } = useAuth();
+  const __rbacCaps = getCapabilities(normalizeRole(__rbacUser?.role));
+  const canDelete = __rbacCaps.mutations === "all";
   const [forms, setForms] = useState<OdkFormDefinition[]>([]);
   const [submissions, setSubmissions] = useState<OdkSubmission[]>([]);
   const [formIdFilter, setFormIdFilter] = useState("");
@@ -83,6 +88,7 @@ export default function FieldOdkPage() {
   };
 
   const handleDeleteSubmission = async (id: number) => {
+    if (!canDelete) return;
     await deleteOdkSubmission(id);
     await loadData(formIdFilter, periodFilter);
   };

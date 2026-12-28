@@ -6,6 +6,8 @@ import { ModuleNav } from "@/components/shared/ModuleNav";
 import { DepartmentKpiForm } from "@/components/departments/DepartmentKpiForm";
 import { DepartmentKpiTable } from "@/components/departments/DepartmentKpiTable";
 import DepartmentsAnalyticsPanel from "@/components/bi/DepartmentsAnalyticsPanel";
+import { useAuth } from "@/components/auth/AuthProvider";
+import { getCapabilities, normalizeRole } from "@/lib/rbac";
 import {
   createDepartmentKpi,
   deleteDepartmentKpi,
@@ -36,6 +38,14 @@ const DEFAULT_DEPARTMENTS = [
 ];
 
 export default function DepartmentsPage() {
+  const { user } = useAuth();
+  const role = normalizeRole(user?.role);
+  const caps = getCapabilities(role);
+
+  const canCreate = caps.mutations === "all" || caps.mutations === "inputs";
+  const canDelete = caps.mutations === "all";
+  const canShowAnalytics = caps.analyticsHub || caps.deptSpace === "full" || caps.deptSpace === "read";
+
   const [items, setItems] = useState<DepartmentKPI[]>([]);
   const [selectedDepartment, setSelectedDepartment] = useState<string>("");
   const [loading, setLoading] = useState(true);
@@ -96,11 +106,20 @@ export default function DepartmentsPage() {
   }, [selectedDepartment]);
 
   const handleCreateKpi = async (payload: DepartmentKPICreateInput) => {
+    if (!canCreate) {
+      setError("Your role does not permit creating KPI records.");
+      return;
+    }
     await createDepartmentKpi(payload);
     await loadKpis(selectedDepartment || undefined);
   };
 
   const handleDeleteKpi = async (id: number) => {
+    if (!canDelete) return;
+    if (!canDelete) {
+      setError("Only Superadmin can delete KPI records.");
+      return;
+    }
     await deleteDepartmentKpi(id);
     setItems((prev) => prev.filter((item) => item.id !== id));
   };
@@ -108,6 +127,11 @@ export default function DepartmentsPage() {
   const handleExcelUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (!canCreate) {
+      setError("Your role does not permit uploading KPI records.");
+      e.target.value = "";
+      return;
+    }
 
     setUploading(true);
     setError(null);
@@ -150,45 +174,55 @@ export default function DepartmentsPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <a
-              href={getKpiTemplateUrl()}
-              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-            >
-              Download Template
-            </a>
-            <button
-              type="button"
-              disabled={uploading}
-              onClick={() => fileInputRef.current?.click()}
-              className="rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-900 hover:bg-emerald-100 disabled:opacity-50"
-            >
-              {uploading ? "Uploading..." : "Upload Excel"}
-            </button>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept=".xlsx,.xls,.csv"
-              onChange={handleExcelUpload}
-              className="hidden"
-            />
-            <button
-              type="button"
-              onClick={() => setShowAnalytics((v) => !v)}
-              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-            >
-              {showAnalytics ? "Hide Analytics Panel" : "Show Analytics Panel"}
-            </button>
-            <Link
-              href="/analytics"
-              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-            >
-              Analytics Hub
-            </Link>
+            {canCreate && (
+              <>
+                <a
+                  href={getKpiTemplateUrl()}
+                  className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                >
+                  Download Template
+                </a>
+                <button
+                  type="button"
+                  disabled={uploading}
+                  onClick={() => fileInputRef.current?.click()}
+                  className="rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-900 hover:bg-emerald-100 disabled:opacity-50"
+                >
+                  {uploading ? "Uploading..." : "Upload Excel"}
+                </button>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept=".xlsx,.xls,.csv"
+                  onChange={handleExcelUpload}
+                  className="hidden"
+                />
+              </>
+            )}
+
+            {canShowAnalytics && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setShowAnalytics((v) => !v)}
+                  className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                >
+                  {showAnalytics ? "Hide Analytics Panel" : "Show Analytics Panel"}
+                </button>
+                <Link
+                  href="/analytics"
+                  className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                >
+                  Analytics Hub
+                </Link>
+              </>
+            )}
+
             <Link
               href="/"
               className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
             >
-              ? TIIU Homepage
+              TIIU Homepage
             </Link>
           </div>
         </header>
@@ -233,14 +267,16 @@ export default function DepartmentsPage() {
         )}
 
         <div className="grid gap-6 lg:grid-cols-12">
-          <section className="lg:col-span-5">
-            <DepartmentKpiForm
-              departments={departments}
-              onSubmitKpi={handleCreateKpi}
-            />
-          </section>
+          {canCreate && (
+            <section className="lg:col-span-5">
+              <DepartmentKpiForm
+                departments={departments}
+                onSubmitKpi={handleCreateKpi}
+              />
+            </section>
+          )}
 
-          <section className="lg:col-span-7">
+          <section className={canCreate ? "lg:col-span-7" : "lg:col-span-12"}>
             {loading ? (
               <div className="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-500">
                 Loading departmental KPI register...
@@ -248,13 +284,13 @@ export default function DepartmentsPage() {
             ) : (
               <DepartmentKpiTable
                 items={items}
-                onDeleteKpi={handleDeleteKpi}
+                onDeleteKpi={canDelete ? handleDeleteKpi : undefined}
               />
             )}
           </section>
         </div>
 
-        {showAnalytics && (
+        {canShowAnalytics && showAnalytics && (
           <section className="space-y-3 pt-2">
             <h2 className="text-base font-bold text-slate-900">
               Departmental Analytics

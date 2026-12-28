@@ -1,5 +1,6 @@
 "use client";
 
+import { useRbac } from "@/hooks/useRbac";
 import React, { useEffect, useMemo, useState } from "react";
 import { ModuleNav } from "@/components/shared/ModuleNav";
 import { exportFieldExperienceCardPdf } from "@/utils/fieldExperiencePdfExport";
@@ -57,6 +58,7 @@ const EMPTY_FORM: FieldExperiencePayload = {
 };
 
 export default function FieldExperiencesPage() {
+  const { canDelete } = useRbac();
   const [items, setItems] = useState<FieldExperience[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -243,6 +245,7 @@ export default function FieldExperiencesPage() {
   }
 
   async function handleDeleteRecord(record: FieldExperience) {
+    if (!canDelete) return;
     if (!window.confirm(`Delete ${record.reference_code} and all attached media?`)) {
       return;
     }
@@ -276,6 +279,7 @@ export default function FieldExperiencesPage() {
   }
 
   async function handleDeleteMedia(experienceId: number, mediaId: number) {
+    if (!canDelete) return;
     if (!window.confirm("Remove this media attachment?")) return;
     setError(null);
     try {
@@ -475,13 +479,15 @@ export default function FieldExperiencesPage() {
                           >
                             Edit
                           </button>
-                          <button
+                          {canDelete && (
+<button
                             type="button"
                             onClick={() => handleDeleteRecord(row)}
                             className="rounded px-1.5 py-0.5 font-medium text-rose-700 hover:bg-rose-50"
                           >
                             Delete
                           </button>
+                          )}
                         </td>
                       </tr>
                     );
@@ -765,7 +771,8 @@ export default function FieldExperiencesPage() {
                           <span className="truncate text-p60-ink">
                             {media.caption || `${media.media_type.toUpperCase()} attachment`}
                           </span>
-                          <button
+                          {canDelete && (
+<button
                             type="button"
                             onClick={() =>
                               handleDeleteMedia(activeRecord.id, media.id)
@@ -774,6 +781,7 @@ export default function FieldExperiencesPage() {
                           >
                             Remove
                           </button>
+                          )}
                         </div>
                       </div>
                     );

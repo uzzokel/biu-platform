@@ -1,7 +1,8 @@
 ﻿"use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { AuthHeaderControls } from "@/components/auth/AuthHeaderControls";
 
 const MODULES = [
   { href: "/departments", label: "Departmental KPIs" },
@@ -18,45 +19,50 @@ const MODULES = [
 
 export function ModuleNav() {
   const pathname = usePathname();
+  const router = useRouter();
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <nav
-        aria-label="BIU Modules"
-        className="inline-flex flex-wrap items-center gap-1.5 bg-white/90 border border-s30-border p-1.5 rounded-xl shadow-xs"
-      >
-        {MODULES.map((item) => {
-          const isActive =
-            item.href === "/"
-              ? pathname === "/"
-              : pathname === item.href || pathname.startsWith(`${item.href}/`);
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg transition ${
-                isActive
-                  ? "bg-s30 text-white shadow-xs"
-                  : "text-p60-ink hover:bg-p60-bg"
-              }`}
-            >
-              {item.label}
-            </Link>
-          );
-        })}
-      </nav>
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <nav
+          aria-label="BIU Modules"
+          className="inline-flex flex-wrap items-center gap-1.5 bg-white/90 border border-s30-border p-1.5 rounded-xl shadow-xs"
+        >
+          {MODULES.map((item) => {
+            const isActive =
+              item.href === "/"
+                ? pathname === "/"
+                : pathname === item.href || pathname.startsWith(`${item.href}/`);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg transition ${
+                  isActive
+                    ? "bg-s30 text-white shadow-xs"
+                    : "text-p60-ink hover:bg-p60-bg"
+                }`}
+              >
+                {item.label}
+              </Link>
+            );
+          })}
+        </nav>
 
-      <Link
-        href="/analytics"
-        className={`inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-xl border transition shadow-xs ${
-          pathname === "/analytics" || pathname.startsWith("/analytics/")
-            ? "bg-slate-900 text-white border-slate-900"
-            : "bg-slate-900/95 text-emerald-200 border-slate-800 hover:bg-slate-800"
-        }`}
-      >
-        <span>TIIU Analytics Hub</span>
-        <span aria-hidden="true">↗</span>
-      </Link>
+        <Link
+          href="/analytics"
+          className={`inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-xl border transition shadow-xs ${
+            pathname === "/analytics" || pathname.startsWith("/analytics/")
+              ? "bg-slate-900 text-white border-slate-900"
+              : "bg-slate-900/95 text-emerald-200 border-slate-800 hover:bg-slate-800"
+          }`}
+        >
+          <span>TIIU Analytics Hub</span>
+          <span aria-hidden="true">↗</span>
+        </Link>
+      </div>
+
+      <AuthHeaderControls onOpenAdminDashboard={() => router.push("/admin/approvals")} />
     </div>
   );
 }

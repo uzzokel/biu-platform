@@ -1,5 +1,6 @@
 "use client";
 
+import { useRbac } from "@/hooks/useRbac";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { ModuleNav } from "@/components/shared/ModuleNav";
 import {
@@ -39,6 +40,7 @@ function makeRefCode() {
 }
 
 export default function AdvisoryPage() {
+  const { canDelete } = useRbac();
   const [activeTab, setActiveTab] = useState<"desk" | "community">("desk");
 
   // Frame One state
@@ -291,6 +293,7 @@ export default function AdvisoryPage() {
   }
 
   async function handleDeleteRequest(req: AdvisoryRequest) {
+    if (!canDelete) return;
     const confirmed = window.confirm(
       `Delete advisory request "${req.reference_code}"? This cannot be undone.`
     );
@@ -319,6 +322,7 @@ export default function AdvisoryPage() {
   }
 
   async function handleDeletePost(post: CommunityPost) {
+    if (!canDelete) return;
     const label = post.product_title || post.body.slice(0, 40) || `#${post.id}`;
     const confirmed = window.confirm(
       `Delete community post "${label}"? This cannot be undone.`
@@ -784,7 +788,8 @@ export default function AdvisoryPage() {
                           >
                             {req.promoted_post_id ? "Shared" : "Share"}
                           </button>
-                          <button
+                          {canDelete && (
+<button
                             type="button"
                             disabled={deletingId === req.id || busy}
                             onClick={() => handleDeleteRequest(req)}
@@ -792,6 +797,7 @@ export default function AdvisoryPage() {
                           >
                             {deletingId === req.id ? "Deleting..." : "Delete"}
                           </button>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -1048,7 +1054,8 @@ export default function AdvisoryPage() {
                             : ""}
                         </div>
                       </div>
-                      <button
+                      {canDelete && (
+<button
                         type="button"
                         disabled={deletingPostId === post.id || busy}
                         onClick={() => handleDeletePost(post)}
@@ -1056,6 +1063,7 @@ export default function AdvisoryPage() {
                       >
                         {deletingPostId === post.id ? "Deleting..." : "Delete"}
                       </button>
+                      )}
                     </div>
 
                     <p className="whitespace-pre-wrap text-sm text-s30">
