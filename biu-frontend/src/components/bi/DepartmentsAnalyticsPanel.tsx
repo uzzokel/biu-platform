@@ -42,6 +42,46 @@ const DEPARTMENT_DB_ALIASES: Record<string, string> = {
   "Press and Public Relations": "Press and Public Relation Department",
 };
 
+const DEPARTMENT_ALIAS_GROUPS: string[][] = [
+  ["Industrial Development Department", "Industrial Development Department (IDD)", "IDD"],
+  ["Industrial Inspectorate Department (IID)", "Industrial Inspectorate Department", "IID"],
+  ["Trade Department", "Department of Trade"],
+  ["Investment Promotion Department", "Investment Promotion"],
+  ["Commodities and Export Department", "Commodities and Export Trade Department", "Commodities and Export"],
+  ["Weights and Measures Department", "Department of Weights and Measures"],
+  ["Federal Produce Inspectorate Service (FPIS)", "Federal Procedure Inspectorate Service", "FPIS"],
+  ["Commercial Law Department (Trademarks, Patents, and Designs Registry)", "Trademarks", "Patents and Designs"],
+  ["Human Resource Management"],
+  ["Finance and Accounts", "Account and Finance"],
+  ["Planning, Research, and Statistics (PRS)", "Policy, Planning, Research & Statistics"],
+  ["Procurement"],
+  ["Legal Services", "Legal Service"],
+  ["General Services", "General Service"],
+  ["Internal Audit"],
+  ["Reform Coordination and Service Improvement", "Reform Coordination & Service Improvement"],
+  ["Press and Public Relations", "Press and Public Relation Department"],
+];
+
+function normalizeDeptKey(value: string): string {
+  return value
+    .toLowerCase()
+    .replace(/\([^)]*\)/g, " ")
+    .replace(/&/g, " and ")
+    .replace(/\b(department of|federal)\b/g, " ")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+function getDepartmentAliases(deptName: string): string[] {
+  const targetKey = normalizeDeptKey(deptName);
+  const aliases = new Set<string>([deptName, resolveDbDepartmentQuery(deptName)]);
+  for (const group of DEPARTMENT_ALIAS_GROUPS) {
+    if (group.some((item) => normalizeDeptKey(item) === targetKey || item === deptName)) {
+      for (const item of group) aliases.add(item);
+    }
+  }
+  return Array.from(aliases);
+}
 function resolveDbDepartmentQuery(deptName: string): string {
   return DEPARTMENT_DB_ALIASES[deptName] ?? deptName;
 }
@@ -508,17 +548,9 @@ export default function DepartmentsAnalyticsPanel() {
   useEffect(() => {
     let active = true;
 
+    const resolvedDept = resolveDbDepartmentQuery(selectedDeptName);
     const expectedLabels = new Set(
-      [
-        selectedDeptName,
-        resolveDbDepartmentQuery(selectedDeptName),
-        selectedDeptName ===
-        "Commercial Law Department (Trademarks, Patents, and Designs Registry)"
-          ? "Patents and Designs"
-          : null,
-      ]
-        .filter((v): v is string => Boolean(v))
-        .map((v) => v.trim().toLowerCase())
+      getDepartmentAliases(selectedDeptName).map((v) => v.trim().toLowerCase())
     );
 
     (async () => {
