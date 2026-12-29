@@ -1,4 +1,8 @@
 ﻿from __future__ import annotations
+import json
+import smtplib
+from email.message import EmailMessage
+from urllib import request as urlrequest
 
 import os
 from pathlib import Path
@@ -16,6 +20,7 @@ from app.auth_identity import (
     ROLE_PERMISSIONS,
     ROLE_PREFIX_MAP,
     STATE_ABBR_MAP,
+    normalize_state_key,
     generate_username,
     is_superadmin_email,
     normalize_role,
@@ -62,6 +67,13 @@ def require_superadmin(user: dict = Depends(get_current_user)) -> dict:
     if user.get("role") != "superadmin":
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Superadmin access required")
     return user
+
+def require_export_user(user: dict = Depends(get_current_user)) -> dict:
+    role = str(user.get("role", "")).strip().lower()
+    perms = set(user.get("permissions") or [])
+    if role == "superadmin" or "workspace:export" in perms or "analytics:export" in perms:
+        return user
+    raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Export permission required")
 
 @auth_router.post("/auth/register", status_code=status.HTTP_201_CREATED)
 def register_user(req: RegisterRequest, db: Session = Depends(get_db)):
@@ -157,6 +169,72 @@ def list_registrations(
         q = q.filter(UserAccount.status == status_filter)
     return q.order_by(UserAccount.id.desc()).all()
 
+def _dispatch_approval_email(reg: UserAccount) -> str:
+    to_email = (reg.official_email or "").strip()
+    if not to_email:
+        return "skipped_no_email"
+
+    subject = f"BIU Account Approved ? Username: {reg.username}"
+    body = (
+        f"Hello {reg.full_name or reg.username},\n\n"
+        f"Your BIU account has been approved.\n"
+        f"Assigned Username: {reg.username}\n"
+        f"Role: {reg.role}\n"
+        f"State/FCT: {reg.state}\n\n"
+        f"Please sign in using the password you registered with. "
+        f"For security, passwords are stored as hashes and are never emailed or exported.\n"
+    )
+
+    resend_key = os.getenv("RESEND_API_KEY", "").strip()
+    from_addr = os.getenv("MAIL_FROM") or os.getenv("SMTP_FROM") or "noreply@biu.gov.ng"
+
+    if resend_key:
+        try:
+            payload = json.dumps({
+                "from": from_addr,
+                "to": [to_email],
+                "subject": subject,
+                "text": body,
+            }).encode("utf-8")
+            req = urlrequest.Request(
+                "https://api.resend.com/emails",
+                data=payload,
+                headers={
+                    "Authorization": f"Bearer {resend_key}",
+                    "Content-Type": "application/json",
+                    "Idempotency-Key": f"biu-approve-{reg.id}-{reg.username}",
+                },
+                method="POST",
+            )
+            with urlrequest.urlopen(req, timeout=10) as resp:
+                if 200 <= resp.status < 300:
+                    return "sent_resend"
+        except Exception:
+            pass
+
+    smtp_host = os.getenv("SMTP_HOST", "").strip()
+    if smtp_host:
+        try:
+            smtp_port = int(os.getenv("SMTP_PORT", "587"))
+            smtp_user = os.getenv("SMTP_USER", "").strip()
+            smtp_pass = os.getenv("SMTP_PASS", "").strip()
+            msg = EmailMessage()
+            msg["Subject"] = subject
+            msg["From"] = from_addr
+            msg["To"] = to_email
+            msg.set_content(body)
+            with smtplib.SMTP(smtp_host, smtp_port, timeout=10) as server:
+                server.starttls()
+                if smtp_user and smtp_pass:
+                    server.login(smtp_user, smtp_pass)
+                server.send_message(msg)
+            return "sent_smtp"
+        except Exception:
+            return "failed_fallback_manual"
+
+    return "manual_handoff"
+
+
 @auth_router.post("/admin/registrations/{reg_id}/approve")
 def approve_registration(
     reg_id: int,
@@ -167,11 +245,21 @@ def approve_registration(
     if not reg:
         raise HTTPException(status_code=404, detail="Registration not found")
     if reg.status == "approved" and reg.username:
-        return {"id": reg.id, "status": "approved", "username": reg.username}
+        return {
+            "id": reg.id,
+            "status": "approved",
+            "username": reg.username,
+            "full_name": reg.full_name,
+            "official_email": reg.official_email,
+            "role": reg.role,
+        }
 
     role_norm = normalize_role(reg.role)
     prefix = ROLE_PREFIX_MAP[role_norm]
-    state_abbr = STATE_ABBR_MAP[reg.state.strip().lower()]
+    state_key = normalize_state_key(reg.state)
+    if not state_key:
+        raise HTTPException(status_code=400, detail=f"Unsupported state/FCT on registration: {reg.state}")
+    state_abbr = STATE_ABBR_MAP[state_key]
     pattern = f"{prefix}-{state_abbr}-%"
 
     # Retry loop guards unique-constraint races on concurrent approvals
@@ -204,3 +292,31 @@ def approve_registration(
         "email_dispatch": "queued",
     }
 
+
+
+@auth_router.post("/admin/registrations/{reg_id}/block")
+def block_registration(
+    reg_id: int,
+    db: Session = Depends(get_db),
+    admin: dict = Depends(require_superadmin),
+):
+    reg = db.query(UserAccount).filter(UserAccount.id == reg_id).first()
+    if not reg:
+        raise HTTPException(status_code=404, detail="Registration not found")
+    reg.status = "blocked"
+    db.commit()
+    return {"id": reg.id, "status": "blocked", "username": reg.username}
+
+
+@auth_router.delete("/admin/registrations/{reg_id}")
+def delete_registration(
+    reg_id: int,
+    db: Session = Depends(get_db),
+    admin: dict = Depends(require_superadmin),
+):
+    reg = db.query(UserAccount).filter(UserAccount.id == reg_id).first()
+    if not reg:
+        raise HTTPException(status_code=404, detail="Registration not found")
+    db.delete(reg)
+    db.commit()
+    return {"deleted": True, "id": reg_id}

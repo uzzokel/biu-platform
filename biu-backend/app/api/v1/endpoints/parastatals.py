@@ -1,7 +1,9 @@
 from app.auth_routes import require_superadmin
 from io import BytesIO
 import httpx
-from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
+from fastapi import APIRouter, Depends, File, UploadFile
+from fastapi import HTTPException, Query, Response, status
+from app.auth_routes import require_export_user
 from fastapi.responses import StreamingResponse
 from openpyxl import Workbook, load_workbook
 from pydantic import ValidationError
@@ -366,7 +368,7 @@ def delete_parastatal_record(record_id: int, db: Session = Depends(get_db), _: d
     db.commit()
 
 
-@router.get("/export-excel")
+@router.get("/export-excel", dependencies=[Depends(require_export_user)])
 def export_parastatal_excel(parastatal: str = Query(...), db: Session = Depends(get_db)):
     records = (
         db.query(ParastatalRecord)

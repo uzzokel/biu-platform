@@ -2,7 +2,9 @@
 from decimal import Decimal, ROUND_HALF_UP
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from fastapi import APIRouter, Depends
+from fastapi import HTTPException, Query, Response, status
+from app.auth_routes import require_export_user
 from sqlalchemy import or_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
@@ -133,7 +135,7 @@ def list_workplan_items(
     return query.order_by(AwppbWorkplanItem.id.desc()).all()
 
 
-@router.get("/items/export-excel")
+@router.get("/items/export-excel", dependencies=[Depends(require_export_user)])
 def export_workplan_excel(
     state_hq: str | None = Query(default=None),
     component_department: str | None = Query(default=None),
@@ -159,7 +161,7 @@ def export_workplan_excel(
     )
 
 
-@router.get("/items/export-pdf")
+@router.get("/items/export-pdf", dependencies=[Depends(require_export_user)])
 def export_workplan_pdf(
     state_hq: str | None = Query(default=None),
     component_department: str | None = Query(default=None),
@@ -364,7 +366,7 @@ def list_performance_rows(
     return rows
 
 
-@router.get("/performance/export-pdf")
+@router.get("/performance/export-pdf", dependencies=[Depends(require_export_user)])
 def export_performance_pdf(
     state_hq: str | None = Query(default=None),
     component_department: str | None = Query(default=None),

@@ -47,6 +47,50 @@ STATE_ABBR_MAP: dict[str, str] = {
     "zamfara": "ZAM",
 }
 
+STATE_ALIASES: dict[str, str] = {
+    "ab": "abia",
+    "ad": "adamawa",
+    "ak": "akwa ibom",
+    "akwa-ibom": "akwa ibom",
+    "an": "anambra",
+    "ba": "bauchi",
+    "by": "bayelsa",
+    "be": "benue",
+    "bo": "borno",
+    "cr": "cross river",
+    "de": "delta",
+    "eb": "ebonyi",
+    "ed": "edo",
+    "ek": "ekiti",
+    "en": "enugu",
+    "abuja": "fct",
+    "fct - abuja": "fct",
+    "fct abuja": "fct",
+    "federal capital territory": "fct",
+    "go": "gombe",
+    "im": "imo",
+    "ji": "jigawa",
+    "kd": "kaduna",
+    "kn": "kano",
+    "kt": "katsina",
+    "ke": "kebbi",
+    "ko": "kogi",
+    "kw": "kwara",
+    "la": "lagos",
+    "na": "nasarawa",
+    "ni": "niger",
+    "og": "ogun",
+    "on": "ondo",
+    "os": "osun",
+    "oy": "oyo",
+    "pl": "plateau",
+    "ri": "rivers",
+    "so": "sokoto",
+    "ta": "taraba",
+    "yo": "yobe",
+    "za": "zamfara",
+}
+
 ROLE_PERMISSIONS: dict[str, set[str]] = {
     "superadmin": {
         "workspace:read", "workspace:write", "workspace:delete", "workspace:export",
@@ -77,16 +121,23 @@ ROLE_PERMISSIONS: dict[str, set[str]] = {
 def normalize_role(role_value: str) -> str:
     return role_value.strip().lower().replace(" ", "_")
 
+def normalize_state_key(state_value: str) -> str | None:
+    cleaned = " ".join(state_value.strip().lower().replace("_", " ").split())
+    if not cleaned:
+        return None
+    canonical = STATE_ALIASES.get(cleaned, cleaned)
+    return canonical if canonical in STATE_ABBR_MAP else None
+
 def generate_username(role_key: str, state_name: str, sequence_id: int) -> str:
     role_norm = normalize_role(role_key)
-    state_norm = state_name.strip().lower()
+    state_key = normalize_state_key(state_name)
     if role_norm not in ROLE_PREFIX_MAP:
         raise ValueError(f"Unsupported role for username generation: {role_key}")
-    if state_norm not in STATE_ABBR_MAP:
+    if not state_key:
         raise ValueError(f"Unsupported state/FCT: {state_name}")
     if sequence_id < 1:
         raise ValueError("sequence_id must be >= 1")
-    return f"{ROLE_PREFIX_MAP[role_norm]}-{STATE_ABBR_MAP[state_norm]}-{sequence_id:03d}"
+    return f"{ROLE_PREFIX_MAP[role_norm]}-{STATE_ABBR_MAP[state_key]}-{sequence_id:03d}"
 
 def is_superadmin_email(email: str, allowlist_csv: str) -> bool:
     normalized = email.strip().lower()

@@ -4,7 +4,7 @@ from datetime import datetime
 from typing import Literal
 from pydantic import BaseModel, EmailStr, Field, field_validator
 
-from app.auth_identity import STATE_ABBR_MAP
+from app.auth_identity import STATE_ABBR_MAP, normalize_state_key
 
 class RegisterRequest(BaseModel):
     full_name: str = Field(min_length=2, max_length=120)
@@ -20,9 +20,10 @@ class RegisterRequest(BaseModel):
     @field_validator("state")
     @classmethod
     def validate_state(cls, v: str) -> str:
-        if v.strip().lower() not in STATE_ABBR_MAP:
+        key = normalize_state_key(v)
+        if not key:
             raise ValueError("Invalid Nigerian state or FCT")
-        return v.strip()
+        return "FCT" if key == "fct" else key.title()
 
 class LoginRequest(BaseModel):
     identifier: str = Field(min_length=3)

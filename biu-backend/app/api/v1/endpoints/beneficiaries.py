@@ -1,7 +1,9 @@
 ﻿from io import BytesIO
 from pathlib import Path
 from uuid import uuid4
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
+from fastapi import APIRouter, Depends
+from fastapi import File, Form, HTTPException, Query, UploadFile, status
+from app.auth_routes import require_export_user
 from fastapi.responses import StreamingResponse
 from openpyxl import Workbook, load_workbook
 from sqlalchemy import or_
@@ -253,7 +255,7 @@ def list_beneficiaries(
     ).all()
 
 
-@router.get("/export-excel")
+@router.get("/export-excel", dependencies=[Depends(require_export_user)])
 def export_beneficiaries_excel(
     search: str | None = Query(default=None),
     officer_id: str | None = Query(default=None),
