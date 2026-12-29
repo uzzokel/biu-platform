@@ -19,6 +19,7 @@ from app.api.v1.endpoints import (
     awpb,
     beneficiaries,
     departments,
+    contact,
     field_experiences,
     field_odk,
     lessons_learned,
@@ -77,6 +78,7 @@ uploads_dir.mkdir(parents=True, exist_ok=True)
 app.mount("/uploads", StaticFiles(directory=str(uploads_dir)), name="uploads")
 
 app.include_router(departments.router)
+app.include_router(contact.router, prefix="/api/v1")
 app.include_router(parastatals.router)
 app.include_router(beneficiaries.router)
 app.include_router(field_odk.router)
