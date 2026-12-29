@@ -160,7 +160,7 @@ export default function ParastatalsPage() {
                 }}
                 className="px-4 py-2 text-xs font-semibold text-white bg-s30 hover:bg-s30-hover rounded-lg transition"
               >
-                Export {selectedParastatatal.toUpperCase()} Excel
+                Export {selectedParastatal.toUpperCase()} Excel
               </button>
             )}
           </div>
