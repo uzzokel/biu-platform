@@ -42,10 +42,10 @@ async function parseJson<T>(res: Response): Promise<T> {
 function getAuthHeaders(): HeadersInit {
   if (typeof window === "undefined") return {};
   const token =
-    window.localStorage.getItem("biu_token") ||
+    window.localStorage.getItem("biu_auth_token") || window.localStorage.getItem("biu_token") ||
     window.localStorage.getItem("access_token") ||
     window.localStorage.getItem("token") ||
-    window.sessionStorage.getItem("biu_token") ||
+    window.sessionStorage.getItem("biu_auth_token") || window.sessionStorage.getItem("biu_token") ||
     window.sessionStorage.getItem("access_token") ||
     "";
   return token ? { Authorization: `Bearer ${token}` } : {};

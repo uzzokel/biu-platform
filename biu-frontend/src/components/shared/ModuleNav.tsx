@@ -19,6 +19,7 @@ const MODULES = [
 ];
 
 const ROLE_HIDDEN_ROUTES: Record<string, Set<string>> = {
+  department_officer: new Set(["/parastatals", "/field-odk"]),
   departmental_officer: new Set(["/parastatals", "/field-odk"]),
   parastatal_officer: new Set(["/departments", "/field-odk"]),
   field_officer: new Set(["/departments", "/parastatals"]),
@@ -28,7 +29,7 @@ export function ModuleNav() {
   const pathname = usePathname();
   const router = useRouter();
   const { user } = useAuth();
-  const roleKey = String(user?.role || "").trim().toLowerCase();
+  const roleKey = String(user?.role || "").trim().toLowerCase().replace(/[\s-]+/g, "_");
   const hiddenRoutes = ROLE_HIDDEN_ROUTES[roleKey] ?? new Set<string>();
   const visibleModules = MODULES.filter((m) => !hiddenRoutes.has(m.href));
 

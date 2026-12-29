@@ -8,7 +8,7 @@ import { ParastatalRegistryTable } from "@/components/parastatals/ParastatalRegi
 import {
   createParastatalRecord,
   deleteParastatalRecord,
-  getParastatalExportUrl,
+  downloadParastatalsExcel,
   getParastatalRecords,
   getParastatalTemplateUrl,
   uploadParastatalRecordsExcel,
@@ -25,6 +25,7 @@ export default function ParastatalsPage() {
   const { user: __rbacUser } = useAuth();
   const __rbacCaps = getCapabilities(normalizeRole(__rbacUser?.role));
   const canDelete = __rbacCaps.mutations === "all";
+  const canExport = __rbacCaps.exportPrint;
   const [selectedParastatal, setSelectedParastatal] = useState<string>("cac");
   const [records, setRecords] = useState<ParastatalRecord[]>([]);
   const [loading, setLoading] = useState(false);
@@ -146,12 +147,22 @@ export default function ParastatalsPage() {
               onError={setError}
             />
 
-            <a
-              href={getParastatalExportUrl(selectedParastatal)}
-              className="px-4 py-2 text-xs font-semibold text-white bg-s30 hover:bg-s30-hover rounded-lg transition"
-            >
-              Export {selectedParastatal.toUpperCase()} Excel
-            </a>
+            {canExport && (
+              <button
+                type="button"
+                onClick={async () => {
+                  try {
+                    setError(null);
+                    await downloadParastatalsExcel(selectedParastatal);
+                  } catch (err) {
+                    setError(err instanceof Error ? err.message : "Export failed");
+                  }
+                }}
+                className="px-4 py-2 text-xs font-semibold text-white bg-s30 hover:bg-s30-hover rounded-lg transition"
+              >
+                Export {selectedParastatatal.toUpperCase()} Excel
+              </button>
+            )}
           </div>
         </header>
 

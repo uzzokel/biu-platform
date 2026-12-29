@@ -9,7 +9,7 @@ import {
   createBeneficiary,
   deleteBeneficiary,
   getBeneficiaries,
-  getBeneficiaryExportUrl,
+  downloadBeneficiariesExcel,
   getBeneficiaryTemplateUrl,
   lookupParastatalRc,
   uploadBeneficiariesExcel,
@@ -122,24 +122,18 @@ export default function BeneficiariesPage() {
               onUploadFile={handleExcelUpload}
               onError={setError}
             />
-            <a
-              href={getBeneficiaryExportUrl({
+            <button type="button" onClick={() => void downloadBeneficiariesExcel({
                 search: searchQuery,
                 officerId: filterOfficerId,
                 officerState: filterOfficerState,
                 state: filterState,
                 year: filterYear,
-              })}
-              className="px-3.5 py-2 text-xs font-semibold text-white bg-s30 hover:bg-s30-hover rounded-lg transition"
-            >
+              })} className="px-3.5 py-2 text-xs font-semibold text-white bg-s30 hover:bg-s30-hover rounded-lg transition">
               Export Filtered
-            </a>
-            <a
-              href={getBeneficiaryExportUrl()}
-              className="px-3.5 py-2 text-xs font-semibold text-s30 bg-s30-soft hover:bg-s30 hover:text-white border border-s30-border rounded-lg transition"
-            >
+            </button>
+            <button type="button" onClick={() => void downloadBeneficiariesExcel()} className="px-3.5 py-2 text-xs font-semibold text-s30 bg-s30-soft hover:bg-s30 hover:text-white border border-s30-border rounded-lg transition">
               Export All
-            </a>
+            </button>
             <span className="inline-flex items-center px-3 py-1.5 rounded-xl text-xs font-semibold bg-t10-soft text-t10">
               {records.length} Registered
             </span>

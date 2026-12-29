@@ -66,9 +66,9 @@ export function getCapabilities(role?: string | null): RoleCapabilities {
       return {
         workspace: "input",
         analyticsHub: false,
-        odkSpace: "input",
+        odkSpace: "none",
         deptSpace: "department",
-        parastatalSpace: "full",
+        parastatalSpace: "none",
         mutations: "inputs",
         exportPrint: false,
         userApproval: false,

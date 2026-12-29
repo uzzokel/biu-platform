@@ -173,9 +173,11 @@ export function deleteParastatalRecord(id: number): Promise<void> {
 function getBearerHeaders(): HeadersInit {
   if (typeof window === "undefined") return {};
   const token =
+    window.localStorage.getItem("biu_auth_token") ||
     window.localStorage.getItem("biu_token") ||
     window.localStorage.getItem("access_token") ||
     window.localStorage.getItem("token") ||
+    window.sessionStorage.getItem("biu_auth_token") ||
     window.sessionStorage.getItem("biu_token") ||
     window.sessionStorage.getItem("access_token") ||
     "";
