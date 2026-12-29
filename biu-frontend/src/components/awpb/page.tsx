@@ -26,6 +26,7 @@ import type {
   RagStatus,
 } from "@/types/awpb";
 import { useAuth } from "@/components/auth/AuthProvider";
+import { useRbac } from "@/hooks/useRbac";
 import { getCapabilities, normalizeRole } from "@/lib/rbac";
 
 type ActiveTab = "construction" | "performance" | "analysis";
@@ -102,6 +103,7 @@ export default function AwpbPage() {
 
   const [loading, setLoading] = useState(false);
   const [exporting, setExporting] = useState<string | null>(null);
+  const { canExport } = useRbac();
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
@@ -380,6 +382,8 @@ export default function AwpbPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {canExport && (
+          <>
           <button
             type="button"
             disabled={exporting !== null}
@@ -415,6 +419,8 @@ export default function AwpbPage() {
           >
             Print View
           </button>
+          </>
+          )}
         </div>
       </div>
 

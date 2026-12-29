@@ -39,12 +39,24 @@ async function parseJson<T>(res: Response): Promise<T> {
   return res.json() as Promise<T>;
 }
 
+function getAuthHeaders(): HeadersInit {
+  if (typeof window === "undefined") return {};
+  const token =
+    window.localStorage.getItem("biu_token") ||
+    window.localStorage.getItem("access_token") ||
+    window.localStorage.getItem("token") ||
+    window.sessionStorage.getItem("biu_token") ||
+    window.sessionStorage.getItem("access_token") ||
+    "";
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
 export async function downloadBinaryExport(
   url: string,
   mimeType: string,
   fallbackFilename: string
 ): Promise<void> {
-  const res = await fetch(url);
+  const res = await fetch(url, { headers: getAuthHeaders() });
   if (!res.ok) {
     throw new Error(`Export failed (${res.status})`);
   }

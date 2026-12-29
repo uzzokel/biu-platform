@@ -170,6 +170,44 @@ export function deleteParastatalRecord(id: number): Promise<void> {
   });
 }
 
+function getBearerHeaders(): HeadersInit {
+  if (typeof window === "undefined") return {};
+  const token =
+    window.localStorage.getItem("biu_token") ||
+    window.localStorage.getItem("access_token") ||
+    window.localStorage.getItem("token") ||
+    window.sessionStorage.getItem("biu_token") ||
+    window.sessionStorage.getItem("access_token") ||
+    "";
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
+async function downloadAuthedFile(url: string, fallbackFilename: string): Promise<void> {
+  const res = await fetch(url, { headers: getBearerHeaders() });
+  if (!res.ok) {
+    let detail = "";
+    try {
+      const data = await res.json();
+      detail = data?.detail ? `: ${data.detail}` : "";
+    } catch {
+      // ignore non-JSON error bodies
+    }
+    throw new Error(`Export failed (${res.status})${detail}`);
+  }
+  const blob = await res.blob();
+  const disposition = res.headers.get("content-disposition") || "";
+  const match = disposition.match(/filename="?([^";]+)"?/i);
+  const filename = match?.[1] || fallbackFilename;
+  const objectUrl = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = objectUrl;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(objectUrl);
+}
+
 export function getParastatalTemplateUrl(parastatalCode: string): string {
   return `${API_BASE_URL}/api/v1/parastatals/records/template?parastatal=${encodeURIComponent(
     parastatalCode
@@ -180,6 +218,13 @@ export function getParastatalExportUrl(parastatalCode: string): string {
   return `${API_BASE_URL}/api/v1/parastatals/export-excel?parastatal=${encodeURIComponent(
     parastatalCode
   )}`;
+}
+
+export function downloadParastatalsExcel(parastatalCode: string): Promise<void> {
+  return downloadAuthedFile(
+    getParastatalExportUrl(parastatalCode),
+    `parastatals-${parastatalCode || "all"}.xlsx`
+  );
 }
 
 export async function uploadParastatalRecordsExcel(
@@ -250,6 +295,15 @@ export function getBeneficiaryExportUrl(filters?: BeneficiaryFilters): string {
   return `${API_BASE_URL}/api/v1/beneficiaries/export-excel${
     query ? `?${query}` : ""
   }`;
+}
+
+export function downloadBeneficiariesExcel(
+  filters?: Parameters<typeof getBeneficiaryExportUrl>[0]
+): Promise<void> {
+  return downloadAuthedFile(
+    getBeneficiaryExportUrl(filters),
+    "beneficiaries-registry.xlsx"
+  );
 }
 
 export async function uploadBeneficiariesExcel(

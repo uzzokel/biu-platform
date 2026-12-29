@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { useAuth } from "@/components/auth/AuthProvider";
 import { AuthHeaderControls } from "@/components/auth/AuthHeaderControls";
 
 const MODULES = [
@@ -17,9 +18,19 @@ const MODULES = [
   { href: "/risk-analysis", label: "Risk Analysis" },
 ];
 
+const ROLE_HIDDEN_ROUTES: Record<string, Set<string>> = {
+  departmental_officer: new Set(["/parastatals", "/field-odk"]),
+  parastatal_officer: new Set(["/departments", "/field-odk"]),
+  field_officer: new Set(["/departments", "/parastatals"]),
+};
+
 export function ModuleNav() {
   const pathname = usePathname();
   const router = useRouter();
+  const { user } = useAuth();
+  const roleKey = String(user?.role || "").trim().toLowerCase();
+  const hiddenRoutes = ROLE_HIDDEN_ROUTES[roleKey] ?? new Set<string>();
+  const visibleModules = MODULES.filter((m) => !hiddenRoutes.has(m.href));
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -28,7 +39,7 @@ export function ModuleNav() {
           aria-label="BIU Modules"
           className="inline-flex flex-wrap items-center gap-1.5 bg-white/90 border border-s30-border p-1.5 rounded-xl shadow-xs"
         >
-          {MODULES.map((item) => {
+          {visibleModules.map((item) => {
             const isActive =
               item.href === "/"
                 ? pathname === "/"

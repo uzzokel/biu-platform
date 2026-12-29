@@ -1,5 +1,5 @@
 "use client";
-
+import { useRbac } from "@/hooks/useRbac";
 import React, { useState } from "react";
 import { exportOdkSubmissionsToExcel } from "@/services/fieldOdkExcelExport";
 import { OdkFormDefinition, OdkSubmission } from "@/types/fieldOdk";
@@ -30,6 +30,7 @@ export function FieldOdkTable({
   const canDelete = __rbacCaps.mutations === "all";
   const [deletingId, setDeletingId] = useState<number | null>(null);
   const [activeRow, setActiveRow] = useState<OdkSubmission | null>(null);
+  const { canExport } = useRbac();
   const [currentPage, setCurrentPage] = useState(1);
 
   const totalPages = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
@@ -61,6 +62,7 @@ export function FieldOdkTable({
           </span>
         </div>
 
+        {canExport && (
         <button
           type="button"
           disabled={items.length === 0}
@@ -69,6 +71,7 @@ export function FieldOdkTable({
         >
           Export Table (.xlsx)
         </button>
+        )}
       </div>
 
       {/* Filter by Survey ID and Survey Period */}
