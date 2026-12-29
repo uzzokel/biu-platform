@@ -114,6 +114,8 @@ export default function TiiuHomepage() {
   const [coatOfArmsMissing, setCoatOfArmsMissing] = useState(false);
   const [brokenImages, setBrokenImages] = useState<Record<string, boolean>>({});
   const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
@@ -122,11 +124,33 @@ export default function TiiuHomepage() {
     setBrokenImages((prev) => ({ ...prev, [src]: true }));
   }
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setSubmitted(true);
+    setSubmitting(true);
+    setSubmitError(null);
+    try {
+      const apiBase =
+        process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://127.0.0.1:8000";
+      const res = await fetch(`${apiBase}/api/v1/contact`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, email, message }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.detail || "Delivery failed");
+      }
+      setSubmitted(true);
+    } catch (err) {
+      setSubmitError(
+        err instanceof Error
+          ? err.message
+          : "Could not deliver inquiry automatically. Email uzzokel@gmail.com directly."
+      );
+    } finally {
+      setSubmitting(false);
+    }
   }
-
   function resetForm() {
     setSubmitted(false);
     setName("");
@@ -538,12 +562,24 @@ export default function TiiuHomepage() {
                     className="w-full rounded-xl border border-white/15 px-4 py-3 text-sm text-white placeholder:text-slate-400 outline-none transition focus:border-[#16a34a]"
                     style={{ backgroundColor: COLORS.primary }}
                   />
+                  {submitError && (
+                    <p className="rounded-xl border border-amber-500/40 bg-amber-950/60 px-4 py-3 text-xs text-amber-200">
+                      {submitError}{" "}
+                      <a
+                        href="mailto:uzzokel@gmail.com?subject=TIIU%20Inquiry"
+                        className="underline"
+                      >
+                        Open email client
+                      </a>
+                    </p>
+                  )}
                   <button
                     type="submit"
+                    disabled={submitting}
                     className="rounded-xl px-6 py-3 text-sm font-semibold text-white transition hover:opacity-95"
                     style={{ backgroundColor: COLORS.accent }}
                   >
-                    Submit Inquiry
+                    {submitting ? "Sending..." : "Submit Inquiry"}
                   </button>
                 </form>
               )}
