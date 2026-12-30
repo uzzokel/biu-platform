@@ -254,14 +254,7 @@ export default function TiiuHomepage() {
                 receives unrestricted access across all modules on login.
               </p>
               <div className="flex flex-wrap items-center gap-3.5 pt-2">
-                <Link
-                  href="/analytics"
-                  className="rounded-xl px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:opacity-95"
-                  style={{ backgroundColor: COLORS.accent }}
-                >
-                  Analytics Workspace
-                </Link>
-                <a
+<a
                   href="#objectives"
                   className="rounded-xl border border-white/25 bg-white/5 px-6 py-3 text-sm font-semibold text-white transition hover:bg-white/10"
                 >
@@ -595,10 +588,7 @@ export default function TiiuHomepage() {
       >
         <div className={`${CONTAINER} flex flex-wrap items-center justify-between gap-4`}>
           <span>FMITI Trade and Investment Intelligence Unit &middot; Federal Republic of Nigeria</span>
-          <Link className="font-semibold text-[#4ade80] hover:underline" href="/analytics">
-            Analytics Workspace &rarr;
-          </Link>
-        </div>
+</div>
       </footer>
     </div>
   );
