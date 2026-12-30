@@ -8,6 +8,7 @@ from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session, selectinload
 
 from app.db.session import get_db
+from app.auth_routes import require_superadmin
 from app.models.advisory import (
     AdvisoryRequest,
     CommunityMessage,
@@ -180,7 +181,7 @@ def promote_request_to_forum(request_id: int, db: Session = Depends(get_db)):
 
 
 @router.delete("/requests/{request_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_advisory_request(request_id: int, db: Session = Depends(get_db)):
+def delete_advisory_request(request_id: int, db: Session = Depends(get_db), _: dict = Depends(require_superadmin)):
     record = db.query(AdvisoryRequest).filter(AdvisoryRequest.id == request_id).first()
     if not record:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Advisory request not found.")
@@ -315,7 +316,7 @@ def toggle_post_reaction(
 
 
 @router.delete("/community/posts/{post_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_community_post(post_id: int, db: Session = Depends(get_db)):
+def delete_community_post(post_id: int, db: Session = Depends(get_db), _: dict = Depends(require_superadmin)):
     post = db.query(CommunityPost).filter(CommunityPost.id == post_id).first()
     if not post:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Post not found.")

@@ -5,6 +5,7 @@ from sqlalchemy import desc, or_
 from sqlalchemy.orm import Session, selectinload
 
 from app.db.session import get_db
+from app.auth_routes import require_superadmin
 from app.models.success_story import SuccessStory, SuccessStoryPhoto
 from app.schemas.success_story import (
     SuccessStoryCreate,
@@ -147,7 +148,7 @@ def update_success_story(
 
 
 @router.delete("/{story_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_success_story(story_id: int, db: Session = Depends(get_db)):
+def delete_success_story(story_id: int, db: Session = Depends(get_db), _: dict = Depends(require_superadmin)):
     story = (
         db.query(SuccessStory)
         .options(selectinload(SuccessStory.photos))
@@ -201,7 +202,7 @@ def upload_success_story_photos(
 def delete_success_story_photo(
     story_id: int,
     photo_id: int,
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_db), _: dict = Depends(require_superadmin),
 ):
     photo = (
         db.query(SuccessStoryPhoto)

@@ -3,6 +3,7 @@ from sqlalchemy import desc, or_
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
+from app.auth_routes import require_superadmin
 from app.models.risk_analysis import RiskEntry
 from app.schemas.risk_analysis import (
     RiskEntryCreate,
@@ -115,7 +116,7 @@ def update_risk_entry(
 
 
 @router.delete("/{risk_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_risk_entry(risk_id: int, db: Session = Depends(get_db)):
+def delete_risk_entry(risk_id: int, db: Session = Depends(get_db), _: dict = Depends(require_superadmin)):
     entry = db.query(RiskEntry).filter(RiskEntry.id == risk_id).first()
     if not entry:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Risk entry not found.")

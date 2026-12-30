@@ -7,6 +7,7 @@ from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
+from app.auth_routes import require_superadmin
 from app.models.department import DepartmentKPI
 from app.schemas.department import DepartmentKPICreate, DepartmentKPIResponse
 
@@ -190,7 +191,7 @@ async def upload_department_kpis(
 
 
 @router.delete("/kpis/{kpi_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_department_kpi(kpi_id: int, db: Session = Depends(get_db)):
+def delete_department_kpi(kpi_id: int, db: Session = Depends(get_db), _: dict = Depends(require_superadmin)):
     record = db.query(DepartmentKPI).filter(DepartmentKPI.id == kpi_id).first()
     if not record:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="KPI record not found")

@@ -7,6 +7,7 @@ from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db  # adjust if your dependency has a different name
+from app.auth_routes import require_superadmin
 from app.models.odk_analytics import (
     ExternalReport,
     OdkSurvey,
@@ -62,7 +63,7 @@ def update_survey(
 
 
 @router.delete("/surveys/{survey_id}", status_code=204)
-def delete_survey(survey_id: str, db: Session = Depends(get_db)):
+def delete_survey(survey_id: str, db: Session = Depends(get_db), _: dict = Depends(require_superadmin)):
     survey = db.query(OdkSurvey).filter(OdkSurvey.id == survey_id).first()
     if not survey:
         raise HTTPException(status_code=404, detail="Survey not found")
@@ -182,7 +183,7 @@ def download_external_report(report_id: str, db: Session = Depends(get_db)):
 
 
 @router.delete("/external-reports/{report_id}", status_code=204)
-def delete_external_report(report_id: str, db: Session = Depends(get_db)):
+def delete_external_report(report_id: str, db: Session = Depends(get_db), _: dict = Depends(require_superadmin)):
     report = (
         db.query(ExternalReport).filter(ExternalReport.id == report_id).first()
     )

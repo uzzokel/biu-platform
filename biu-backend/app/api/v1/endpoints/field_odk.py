@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from sqlalchemy.orm import Session
 from app.db.session import get_db
+from app.auth_routes import require_superadmin
 from app.models.field_odk import OdkFormDefinition, OdkSubmission
 from app.schemas.field_odk import OdkFormCreate, OdkFormResponse, OdkSubmissionResponse
 from app.services.odk_xml_parser import (
@@ -203,7 +204,7 @@ def list_odk_submissions(
 
 
 @router.delete("/submissions/{submission_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_odk_submission(submission_id: int, db: Session = Depends(get_db)):
+def delete_odk_submission(submission_id: int, db: Session = Depends(get_db), _: dict = Depends(require_superadmin)):
     row = db.query(OdkSubmission).filter(OdkSubmission.id == submission_id).first()
     if not row:
         raise HTTPException(

@@ -101,8 +101,11 @@ ROLE_PERMISSIONS: dict[str, set[str]] = {
         "admin:approve", "admin:export_pdf",
     },
     "admin1": {
-        "workspace:read", "workspace:export",
+        "workspace:read", "workspace:write", "workspace:export",
         "analytics:read", "analytics:export",
+        "odk:read", "odk:write",
+        "department:read", "department:write",
+        "parastatal:read", "parastatal:write",
     },
     "parastatal_officer": {
         "workspace:read", "workspace:write",

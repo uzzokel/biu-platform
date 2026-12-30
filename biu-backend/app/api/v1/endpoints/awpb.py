@@ -5,6 +5,7 @@ import uuid
 from fastapi import APIRouter, Depends
 from fastapi import HTTPException, Query, Response, status
 from app.auth_routes import require_export_user
+from app.auth_routes import require_superadmin
 from sqlalchemy import or_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
@@ -306,7 +307,7 @@ def update_workplan_item(
 
 
 @router.delete("/items/{item_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_workplan_item(item_id: int, db: Session = Depends(get_db)):
+def delete_workplan_item(item_id: int, db: Session = Depends(get_db), _: dict = Depends(require_superadmin)):
     item = (
         db.query(AwppbWorkplanItem)
         .filter(AwppbWorkplanItem.id == item_id)

@@ -8,6 +8,7 @@ from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
+from app.auth_routes import require_superadmin
 from app.models.odk_analyzed_file import OdkAnalyzedFile
 from app.schemas.odk_analyzed_file import OdkAnalyzedFileResponse
 
@@ -131,7 +132,7 @@ def download_analyzed_file(file_id: int, db: Session = Depends(get_db)):
 
 
 @router.delete("/{file_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_analyzed_file(file_id: int, db: Session = Depends(get_db)):
+def delete_analyzed_file(file_id: int, db: Session = Depends(get_db), _: dict = Depends(require_superadmin)):
     record = db.query(OdkAnalyzedFile).filter(OdkAnalyzedFile.id == file_id).first()
     if not record:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="File not found.")

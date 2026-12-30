@@ -5,6 +5,7 @@ from sqlalchemy import desc, or_
 from sqlalchemy.orm import Session, selectinload
 
 from app.db.session import get_db
+from app.auth_routes import require_superadmin
 from app.models.field_experience import FieldExperience, FieldExperienceMedia
 from app.schemas.field_experience import (
     FieldExperienceCreate,
@@ -163,7 +164,7 @@ def update_field_experience(
 
 
 @router.delete("/{experience_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_field_experience(experience_id: int, db: Session = Depends(get_db)):
+def delete_field_experience(experience_id: int, db: Session = Depends(get_db), _: dict = Depends(require_superadmin)):
     record = (
         db.query(FieldExperience)
         .options(selectinload(FieldExperience.media))
@@ -218,7 +219,7 @@ def upload_field_experience_media(
 def delete_field_experience_media(
     experience_id: int,
     media_id: int,
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_db), _: dict = Depends(require_superadmin),
 ):
     item = (
         db.query(FieldExperienceMedia)

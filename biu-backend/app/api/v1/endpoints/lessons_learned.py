@@ -5,6 +5,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
+from app.auth_routes import require_superadmin
 from app.models.lessons_learned import LessonLearnedRecord, PolicyReportRecord
 from app.schemas.lessons_learned import (
     LessonLearnedCreate,
@@ -107,7 +108,7 @@ def update_lesson(
 
 
 @router.delete("/{lesson_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_lesson(lesson_id: int, db: Session = Depends(get_db)):
+def delete_lesson(lesson_id: int, db: Session = Depends(get_db), _: dict = Depends(require_superadmin)):
     record = (
         db.query(LessonLearnedRecord)
         .filter(LessonLearnedRecord.id == lesson_id)
@@ -209,7 +210,7 @@ def update_policy_report(
     "/policy-reports/{report_id}",
     status_code=status.HTTP_204_NO_CONTENT,
 )
-def delete_policy_report(report_id: int, db: Session = Depends(get_db)):
+def delete_policy_report(report_id: int, db: Session = Depends(get_db), _: dict = Depends(require_superadmin)):
     report = (
         db.query(PolicyReportRecord)
         .filter(PolicyReportRecord.id == report_id)

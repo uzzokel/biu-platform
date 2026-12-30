@@ -4,6 +4,7 @@ from uuid import uuid4
 from fastapi import APIRouter, Depends
 from fastapi import File, Form, HTTPException, Query, UploadFile, status
 from app.auth_routes import require_export_user
+from app.auth_routes import require_superadmin
 from fastapi.responses import StreamingResponse
 from openpyxl import Workbook, load_workbook
 from sqlalchemy import or_
@@ -402,7 +403,7 @@ async def create_beneficiary(
 
 
 @router.delete("/records/{record_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_beneficiary(record_id: int, db: Session = Depends(get_db)):
+def delete_beneficiary(record_id: int, db: Session = Depends(get_db), _: dict = Depends(require_superadmin)):
     record = db.query(BeneficiaryRecord).filter(BeneficiaryRecord.id == record_id).first()
     if not record:
         raise HTTPException(status_code=404, detail="Beneficiary record not found")
