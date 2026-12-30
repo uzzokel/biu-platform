@@ -97,5 +97,34 @@ def health_check():
     return {"status": "ok", "service": settings.APP_NAME}
 from app.auth_routes import auth_router
 
+# --- auto-load .env ---
+try:
+    from dotenv import load_dotenv as _load_dotenv
+except ImportError:
+    _load_dotenv = None
+
+def _bootstrap_env() -> None:
+    import os as _os
+    from pathlib import Path as _Path
+    env_path = _Path(__file__).resolve().parents[1] / ".env"
+    if not env_path.exists():
+        return
+    if _load_dotenv is not None:
+        _load_dotenv(dotenv_path=env_path, override=False)
+        return
+    for raw in env_path.read_text(encoding="utf-8").splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, val = line.split("=", 1)
+        key = key.strip()
+        val = val.strip().strip('"').strip("'")
+        if key and key not in _os.environ:
+            _os.environ[key] = val
+
+_bootstrap_env()
+# --- end auto-load .env ---
+
+
 app.include_router(auth_router, prefix="/api/v1")
 app.include_router(auth_router, prefix="", tags=["auth-compat"])
