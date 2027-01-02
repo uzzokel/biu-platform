@@ -1,0 +1,107 @@
+{
+  "id": "ds_c0fb52fa2d",
+  "scope": "parastatals",
+  "ownerKey": "user:demo-user",
+  "version": 1,
+  "filename": "economic data.csv",
+  "rowCount": 3000,
+  "columns": [
+    {
+      "name": "Date",
+      "type": "text"
+    },
+    {
+      "name": "Stock Index",
+      "type": "categorical"
+    },
+    {
+      "name": "Open Price",
+      "type": "numeric"
+    },
+    {
+      "name": "Close Price",
+      "type": "numeric"
+    },
+    {
+      "name": "Daily High",
+      "type": "numeric"
+    },
+    {
+      "name": "Daily Low",
+      "type": "numeric"
+    },
+    {
+      "name": "Trading Volume",
+      "type": "numeric"
+    },
+    {
+      "name": "GDP Growth (%)",
+      "type": "numeric"
+    },
+    {
+      "name": "Inflation Rate (%)",
+      "type": "numeric"
+    },
+    {
+      "name": "Unemployment Rate (%)",
+      "type": "numeric"
+    },
+    {
+      "name": "Interest Rate (%)",
+      "type": "numeric"
+    },
+    {
+      "name": "Consumer Confidence Index",
+      "type": "numeric"
+    },
+    {
+      "name": "Government Debt (Billion USD)",
+      "type": "numeric"
+    },
+    {
+      "name": "Corporate Profits (Billion USD)",
+      "type": "numeric"
+    },
+    {
+      "name": "Forex USD/EUR",
+      "type": "numeric"
+    },
+    {
+      "name": "Forex USD/JPY",
+      "type": "numeric"
+    },
+    {
+      "name": "Crude Oil Price (USD per Barrel)",
+      "type": "numeric"
+    },
+    {
+      "name": "Gold Price (USD per Ounce)",
+      "type": "numeric"
+    },
+    {
+      "name": "Real Estate Index",
+      "type": "numeric"
+    },
+    {
+      "name": "Retail Sales (Billion USD)",
+      "type": "numeric"
+    },
+    {
+      "name": "Bankruptcy Rate (%)",
+      "type": "numeric"
+    },
+    {
+      "name": "Mergers & Acquisitions Deals",
+      "type": "numeric"
+    },
+    {
+      "name": "Venture Capital Funding (Billion USD)",
+      "type": "numeric"
+    },
+    {
+      "name": "Consumer Spending (Billion USD)",
+      "type": "numeric"
+    }
+  ],
+  "uploadedAt": "2027-01-02T10:18:00.665086+00:00"
+}

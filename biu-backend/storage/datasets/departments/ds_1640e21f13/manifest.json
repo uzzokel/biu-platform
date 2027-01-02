@@ -1,0 +1,67 @@
+{
+  "id": "ds_1640e21f13",
+  "scope": "departments",
+  "ownerKey": "user:demo-user",
+  "version": 1,
+  "filename": "boston.csv",
+  "rowCount": 506,
+  "columns": [
+    {
+      "name": "CRIM",
+      "type": "numeric"
+    },
+    {
+      "name": "ZN",
+      "type": "numeric"
+    },
+    {
+      "name": "INDUS",
+      "type": "numeric"
+    },
+    {
+      "name": "CHAS",
+      "type": "numeric"
+    },
+    {
+      "name": "NOX",
+      "type": "numeric"
+    },
+    {
+      "name": "RM",
+      "type": "numeric"
+    },
+    {
+      "name": "AGE",
+      "type": "numeric"
+    },
+    {
+      "name": "DIS",
+      "type": "numeric"
+    },
+    {
+      "name": "RAD",
+      "type": "numeric"
+    },
+    {
+      "name": "TAX",
+      "type": "numeric"
+    },
+    {
+      "name": "PTRATIO",
+      "type": "numeric"
+    },
+    {
+      "name": "B",
+      "type": "numeric"
+    },
+    {
+      "name": "LSTAT",
+      "type": "numeric"
+    },
+    {
+      "name": "MEDV",
+      "type": "numeric"
+    }
+  ],
+  "uploadedAt": "2027-01-02T10:13:38.694594+00:00"
+}

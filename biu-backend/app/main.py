@@ -14,7 +14,9 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
+from app.api.normality import router as normality_router
 from app.api.v1.endpoints import (
+    analytics_studio,
     advisory,
     awpb,
     beneficiaries,
@@ -51,6 +53,7 @@ logger = logging.getLogger("biu.main")
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    import app.models.analytics_studio  # noqa: F401
     Base.metadata.create_all(bind=engine)
     ensure_sqlite_baseline_columns()
     if os.getenv("GEMINI_API_KEY", "").strip():
@@ -90,11 +93,15 @@ app.include_router(field_experiences.router)
 app.include_router(advisory.router)
 app.include_router(odk_analytics.router)
 app.include_router(odk_analyzed_files.router)
+app.include_router(analytics_studio.router)
+app.include_router(normality_router)
 
 
 @app.get("/health")
 def health_check():
     return {"status": "ok", "service": settings.APP_NAME}
+
+
 from app.auth_routes import auth_router
 
 # --- auto-load .env ---
@@ -102,6 +109,7 @@ try:
     from dotenv import load_dotenv as _load_dotenv
 except ImportError:
     _load_dotenv = None
+
 
 def _bootstrap_env() -> None:
     import os as _os
@@ -121,6 +129,7 @@ def _bootstrap_env() -> None:
         val = val.strip().strip('"').strip("'")
         if key and key not in _os.environ:
             _os.environ[key] = val
+
 
 _bootstrap_env()
 # --- end auto-load .env ---

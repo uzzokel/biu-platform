@@ -3,6 +3,8 @@
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import PowerBIEmbed from "@/components/bi/PowerBIEmbed";
+import { AnalyticsStudioSlot } from "@/features/analytics-studio";
+import "@/features/analytics-studio/styles/studio-print.css";
 import StreamlitEmbed from "@/components/bi/StreamlitEmbed";
 import { POWERBI_REPORTS } from "@/lib/powerbiConfig";
 import { STREAMLIT_APPS } from "@/lib/streamlitConfig";
@@ -1488,10 +1490,7 @@ ${cards || "<p>No external analytical reports available.</p>"}
               </div>
 
               {engineTab === "powerbi" ? (
-                <PowerBIEmbed
-                  reportKey={activeSurvey?.powerBiKey || Object.keys(POWERBI_REPORTS)[0] || "odk"}
-                  height="620px"
-                />
+                <AnalyticsStudioSlot scope="odk" />
               ) : (
                 <StreamlitEmbed
                   appKey={activeSurvey?.streamlitKey || Object.keys(STREAMLIT_APPS)[0] || "odk"}

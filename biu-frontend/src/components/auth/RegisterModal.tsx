@@ -15,7 +15,7 @@ const REGISTRATION_TIERS = [
   { value: "department_officer", label: "Department Officer" },
   { value: "parastatal_officer", label: "Parastatal Officer" },
   { value: "field_officer", label: "Field Officer" },
-  { value: "admin1", label: "Admin1 (not superadmin)" },
+  { value: "admin1", label: "Admin1" },
 ] as const;
 
 const NIGERIA_STATES = [

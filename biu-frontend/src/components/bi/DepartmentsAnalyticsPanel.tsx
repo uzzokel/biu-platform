@@ -4,6 +4,8 @@ import { useRbac } from "@/hooks/useRbac";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { KpiYoYChartCard } from "@/components/departments/KpiYoYChartCard";
 import PowerBIEmbed from "@/components/bi/PowerBIEmbed";
+import { AnalyticsStudioSlot } from "@/features/analytics-studio";
+import "@/features/analytics-studio/styles/studio-print.css";
 import StreamlitEmbed from "@/components/bi/StreamlitEmbed";
 import { POWERBI_REPORTS } from "@/lib/powerbiConfig";
 import { STREAMLIT_APPS } from "@/lib/streamlitConfig";
@@ -967,13 +969,7 @@ export default function DepartmentsAnalyticsPanel() {
 
         {biView === "powerbi" && (
           <div className="pt-3 border-t border-slate-800 space-y-2">
-            {customPowerBiKey && hasKpiAnalysis ? (
-              <PowerBIEmbed reportKey={customPowerBiKey} />
-            ) : (
-              <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4 text-xs text-slate-400">
-                No streaming Power BI report configured for {activeDeptSpec.name}.
-              </div>
-            )}
+            <AnalyticsStudioSlot scope="departments" />
           </div>
         )}
         {biView === "streamlit" && (

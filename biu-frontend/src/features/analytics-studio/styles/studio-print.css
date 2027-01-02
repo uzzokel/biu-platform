@@ -1,0 +1,16 @@
+﻿@media print {
+  .no-print,
+  .studio-sidebar {
+    display: none !important;
+  }
+
+  .analytics-studio-shell {
+    display: block !important;
+  }
+
+  .studio-card {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    box-shadow: none !important;
+  }
+}
